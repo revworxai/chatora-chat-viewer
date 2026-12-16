@@ -1,0 +1,423 @@
+<html>
+<head>
+  <script type="module" src="/plugins/chatora/webui/chatora-store.js"></script>
+</head>
+<body>
+  <div x-data="{ panelMode: 'canvas', proseWidthPx: null, rootEl: null }" style="height: 100%; display: flex; flex-direction: column; min-height: 0;">
+    <template x-if="$store.chatora">
+      <div
+        class="chatora-root chatora-theme-scope"
+        :data-chatora-theme="$store.chatora.theme"
+        :data-chatora-mode="panelMode"
+        :style="`--chatora-font-size: ${$store.chatora.fontSize}px;`"
+        x-create="panelMode = xAttrs($el)?.mode || 'canvas'; rootEl = $el; $store.chatora.onPanelMount($el, panelMode, (w) => { proseWidthPx = w; })"
+        x-destroy="$store.chatora.onPanelDestroy($el)"
+      >
+        <!-- Reader Toolbar -->
+        <header
+          class="chatora-toolbar"
+          role="toolbar"
+          aria-label="Chatora reader controls"
+          @mouseenter="if (panelMode === 'overlay' && $store.chatora.zenMode) $store.chatora.setZenRevealed(true)"
+          @mouseleave="if (panelMode === 'overlay' && $store.chatora.zenMode) $store.chatora.setZenRevealed(false)"
+        >
+          <div class="chatora-toolbar-group">
+            <span class="chatora-brand" title="Chatora Chat Viewer">
+              <x-icon name="menu_book" aria-hidden="true"></x-icon>
+              <span class="chatora-btn-label">Chatora</span>
+            </span>
+
+            <!-- Theme selector -->
+            <select
+              class="chatora-select"
+              aria-label="Reader theme"
+              title="Reader theme"
+              :value="$store.chatora.theme"
+              x-effect="$el.value = $store.chatora.theme"
+              @change="$store.chatora.setTheme($event.target.value)"
+            >
+              <template x-for="t in $store.chatora.themes" :key="t.id">
+                <option :value="t.id" :selected="t.id === $store.chatora.theme" x-text="t.label"></option>
+              </template>
+            </select>
+
+            <!-- Width presets -->
+            <div
+              class="chatora-segmented"
+              :class="{ 'is-constrained': $store.chatora.isWidthGroupConstrained(proseWidthPx) }"
+              role="group"
+              aria-label="Reading width"
+            >
+              <template x-for="w in $store.chatora.widths" :key="w.id">
+                <button
+                  type="button"
+                  class="chatora-seg-btn"
+                  :class="{
+                    'is-active': $store.chatora.width === w.id,
+                    'is-equivalent': $store.chatora.isWidthOptionEquivalent(w.id, proseWidthPx)
+                  }"
+                  :aria-pressed="($store.chatora.width === w.id).toString()"
+                  :title="$store.chatora.widthOptionTooltip(w.id, proseWidthPx, panelMode)"
+                  @click="$store.chatora.setWidth(w.id, { availableWidthPx: proseWidthPx, panelMode, rootEl })"
+                  x-text="w.label"
+                ></button>
+              </template>
+            </div>
+
+            <!-- Font size stepper -->
+            <div class="chatora-segmented" role="group" aria-label="Font size">
+              <button
+                type="button"
+                class="chatora-seg-btn"
+                title="Decrease font size"
+                aria-label="Decrease font size"
+                :disabled="$store.chatora.fontSize <= 13"
+                @click="$store.chatora.adjustFontSize(-1)"
+              >A-</button>
+              <span class="chatora-font-readout" x-text="$store.chatora.fontSize + 'px'"></span>
+              <button
+                type="button"
+                class="chatora-seg-btn"
+                title="Increase font size"
+                aria-label="Increase font size"
+                :disabled="$store.chatora.fontSize >= 22"
+                @click="$store.chatora.adjustFontSize(1)"
+              >A+</button>
+            </div>
+
+            <!-- Whole-chat filter pills -->
+            <template x-if="$store.chatora.mode === 'chat'">
+              <div class="chatora-segmented" role="group" aria-label="Message filter">
+                <template x-for="f in $store.chatora.filters" :key="f.id">
+                  <button
+                    type="button"
+                    class="chatora-seg-btn"
+                    :class="{ 'is-active': $store.chatora.filter === f.id }"
+                    :aria-pressed="($store.chatora.filter === f.id).toString()"
+                    @click="$store.chatora.setFilter(f.id)"
+                    x-text="f.label"
+                  ></button>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <div class="chatora-toolbar-group">
+            <!-- Outline / TOC toggle -->
+            <button
+              type="button"
+              class="chatora-btn chatora-btn-icon"
+              :class="{ 'is-active': $store.chatora.showOutline }"
+              :aria-pressed="$store.chatora.showOutline.toString()"
+              title="Toggle outline"
+              aria-label="Toggle outline"
+              @click="$store.chatora.toggleOutline()"
+            >
+              <x-icon name="toc" aria-hidden="true"></x-icon>
+            </button>
+
+            <!-- Inline chat table wrapping toggle -->
+            <button
+              type="button"
+              class="chatora-btn chatora-btn-icon"
+              :class="{ 'is-active': $store.chatora.inlineTableWrap }"
+              :aria-pressed="$store.chatora.inlineTableWrap.toString()"
+              :title="$store.chatora.inlineTableWrap ? 'Inline chat table wrapping: ON' : 'Inline chat table wrapping: OFF'"
+              aria-label="Toggle inline chat table wrapping"
+              @click="$store.chatora.toggleInlineTableWrap()"
+            >
+              <x-icon name="wrap_text" aria-hidden="true"></x-icon>
+            </button>
+
+            <span class="chatora-sep" aria-hidden="true"></span>
+
+            <!-- Copy Markdown -->
+            <button
+              type="button"
+              class="chatora-btn"
+              title="Copy Markdown"
+              aria-label="Copy Markdown"
+              :disabled="!$store.chatora.markdown"
+              @click="$store.chatora.copyMarkdown()"
+            >
+              <x-icon name="content_copy" aria-hidden="true"></x-icon>
+              <span class="chatora-btn-label">Copy</span>
+            </button>
+
+            <!-- Download .md -->
+            <button
+              type="button"
+              class="chatora-btn"
+              title="Download Markdown (.md)"
+              aria-label="Download Markdown"
+              :disabled="!$store.chatora.markdown"
+              @click="$store.chatora.downloadMarkdown()"
+            >
+              <x-icon name="download" aria-hidden="true"></x-icon>
+              <span class="chatora-btn-label">.md</span>
+            </button>
+
+            <!-- Pop-out tab -->
+            <button
+              type="button"
+              class="chatora-btn chatora-btn-icon"
+              title="Open in new browser tab (print / dual monitor)"
+              aria-label="Open in new browser tab"
+              :disabled="!$store.chatora.renderedItems.length"
+              @click="$store.chatora.openPopout()"
+            >
+              <x-icon name="open_in_new" aria-hidden="true"></x-icon>
+            </button>
+
+            <!-- Refresh -->
+            <button
+              type="button"
+              class="chatora-btn chatora-btn-icon"
+              title="Refresh chat"
+              aria-label="Refresh chat"
+              :disabled="$store.chatora.loading"
+              @click="$store.chatora.refresh()"
+            >
+              <x-icon name="refresh" aria-hidden="true"></x-icon>
+            </button>
+
+            <!-- Settings -->
+            <button
+              type="button"
+              class="chatora-btn chatora-btn-icon"
+              title="Chatora settings"
+              aria-label="Chatora settings"
+              @click="$store.chatora.openSettings()"
+            >
+              <x-icon name="settings" aria-hidden="true"></x-icon>
+            </button>
+
+            <!-- Split & Presentation Overlay controls -->
+            <template x-if="panelMode !== 'overlay'">
+              <div class="chatora-toolbar-group">
+                <button
+                  type="button"
+                  class="chatora-btn"
+                  title="Split view (80% height) to reveal chat composer below"
+                  aria-label="Open split view to reveal chat composer"
+                  @click="$store.chatora.toggleSplitMode(panelMode)"
+                >
+                  <x-icon name="splitscreen" aria-hidden="true"></x-icon>
+                  <span class="chatora-btn-label">Split</span>
+                </button>
+                <button
+                  type="button"
+                  class="chatora-btn chatora-btn-primary"
+                  title="Open full-viewport presentation overlay"
+                  aria-label="Present full-screen"
+                  @click="$store.chatora.openOverlay()"
+                >
+                  <x-icon name="fullscreen" aria-hidden="true"></x-icon>
+                  <span class="chatora-btn-label">Present</span>
+                </button>
+              </div>
+            </template>
+
+            <template x-if="panelMode === 'overlay'">
+              <div class="chatora-toolbar-group">
+                <button
+                  type="button"
+                  class="chatora-btn"
+                  :class="{ 'is-active': $store.chatora.splitMode }"
+                  :aria-pressed="$store.chatora.splitMode.toString()"
+                  :title="$store.chatora.splitMode ? ($store.chatora.splitReturnSurface === 'canvas' ? 'Exit split view and return to right canvas' : ($store.chatora.splitReturnSurface === 'modal' ? 'Exit split view and return to floating window' : 'Expand back to full-viewport presentation')) : 'Split view (80% height) to reveal chat composer below'"
+                  aria-label="Toggle split view"
+                  @click="$store.chatora.toggleSplitMode('overlay')"
+                >
+                  <x-icon name="splitscreen" aria-hidden="true"></x-icon>
+                  <span class="chatora-btn-label">Split</span>
+                </button>
+                <button
+                  type="button"
+                  class="chatora-btn"
+                  :class="{ 'is-active': $store.chatora.zenMode }"
+                  :aria-pressed="$store.chatora.zenMode.toString()"
+                  title="Toggle Zen mode (T)"
+                  aria-label="Toggle Zen mode"
+                  @click="$store.chatora.toggleZenMode()"
+                >
+                  <x-icon name="visibility_off" aria-hidden="true"></x-icon>
+                  <span class="chatora-btn-label">Zen</span>
+                </button>
+                <button
+                  type="button"
+                  class="chatora-btn chatora-btn-primary"
+                  title="Exit presentation (Esc)"
+                  aria-label="Exit presentation"
+                  @click="$store.chatora.closeOverlay()"
+                >
+                  <x-icon name="close" aria-hidden="true"></x-icon>
+                  <span class="chatora-btn-label">Exit</span>
+                </button>
+              </div>
+            </template>
+          </div>
+        </header>
+
+        <!-- Single-Message Banner -->
+        <template x-if="$store.chatora.mode === 'message'">
+          <div class="chatora-single-banner" role="status">
+            <span class="chatora-single-banner-label">
+              <x-icon name="article" aria-hidden="true"></x-icon>
+              <span>Viewing single message from <strong x-text="$store.chatora.chatName || 'current chat'"></strong></span>
+            </span>
+            <button
+              type="button"
+              class="chatora-btn chatora-btn-primary"
+              @click="$store.chatora.viewInFullChat()"
+            >
+              <x-icon name="forum" aria-hidden="true"></x-icon>
+              <span>View in full chat</span>
+            </button>
+          </div>
+        </template>
+
+        <!-- Main Body: Collapsible Outline + Scrollable Prose -->
+        <div class="chatora-body">
+          <template x-if="$store.chatora.showOutline">
+            <aside class="chatora-outline" aria-label="Document outline">
+              <div class="chatora-outline-header">
+                <span>Outline</span>
+                <span x-text="$store.chatora.headings.length ? $store.chatora.headings.length : ''"></span>
+              </div>
+              <template x-if="$store.chatora.headings.length">
+                <ul class="chatora-outline-list" role="list">
+                  <template x-for="h in $store.chatora.headings" :key="h.id">
+                    <li>
+                      <button
+                        type="button"
+                        class="chatora-toc-link"
+                        :class="[`chatora-toc-level-${h.level}`, { 'is-active': $store.chatora.activeHeadingId === h.id }]"
+                        :title="h.text"
+                        @click="$store.chatora.scrollToHeading(h.id, $el)"
+                        x-text="h.text"
+                      ></button>
+                    </li>
+                  </template>
+                </ul>
+              </template>
+              <template x-if="!$store.chatora.headings.length">
+                <div class="chatora-outline-empty">
+                  Headings (H1–H4) in the conversation will appear here for quick navigation.
+                </div>
+              </template>
+            </aside>
+          </template>
+
+          <main
+            class="chatora-scroll"
+            tabindex="0"
+            aria-label="Chat reading canvas"
+            @scroll.passive="$store.chatora.onScrollBody($el)"
+          >
+            <!-- Loading State -->
+            <template x-if="$store.chatora.loading">
+              <div class="chatora-skeleton" aria-busy="true" aria-label="Loading chat">
+                <div class="chatora-skeleton-line is-title"></div>
+                <div class="chatora-skeleton-line"></div>
+                <div class="chatora-skeleton-line is-short"></div>
+                <div class="chatora-skeleton-line"></div>
+                <div class="chatora-skeleton-line is-short"></div>
+              </div>
+            </template>
+
+            <!-- Error State -->
+            <template x-if="!$store.chatora.loading && $store.chatora.error">
+              <div class="chatora-state" role="alert">
+                <x-icon name="error_outline" aria-hidden="true"></x-icon>
+                <h3 class="chatora-state-title">Could not load chat</h3>
+                <p class="chatora-state-desc" x-text="$store.chatora.error"></p>
+                <button type="button" class="chatora-btn chatora-btn-primary" @click="$store.chatora.refresh()">
+                  <x-icon name="refresh" aria-hidden="true"></x-icon>
+                  <span>Retry</span>
+                </button>
+              </div>
+            </template>
+
+            <!-- Empty State: No chat loaded -->
+            <template x-if="!$store.chatora.loading && !$store.chatora.error && !$store.chatora.ctxid && !$store.chatora.renderedItems.length">
+              <div class="chatora-state" role="status">
+                <x-icon name="menu_book" aria-hidden="true"></x-icon>
+                <h3 class="chatora-state-title">No chat selected</h3>
+                <p class="chatora-state-desc">
+                  Select a conversation in the sidebar or start chatting, then open Chatora to read it with clean Typora-style typography.
+                </p>
+              </div>
+            </template>
+
+            <!-- Empty State: Chat loaded, no matching messages -->
+            <template x-if="!$store.chatora.loading && !$store.chatora.error && $store.chatora.ctxid && !$store.chatora.renderedItems.length">
+              <div class="chatora-state" role="status">
+                <x-icon name="filter_list_off" aria-hidden="true"></x-icon>
+                <h3 class="chatora-state-title">No matching messages</h3>
+                <p class="chatora-state-desc">
+                  This conversation has no messages under the current filter. Try switching to Full Trace or refreshing.
+                </p>
+                <button type="button" class="chatora-btn" @click="$store.chatora.setFilter('full')">
+                  Show Full Trace
+                </button>
+              </div>
+            </template>
+
+            <!-- Rendered Document -->
+            <template x-if="!$store.chatora.loading && !$store.chatora.error && $store.chatora.renderedItems.length">
+              <article class="chatora-article" :data-chatora-width="$store.chatora.width">
+                <header class="chatora-doc-header">
+                  <h1 class="chatora-doc-title" x-text="$store.chatora.chatName || 'Untitled Chat'"></h1>
+                  <div class="chatora-doc-meta">
+                    <template x-if="$store.chatora.formattedCreatedAt()">
+                      <span x-text="$store.chatora.formattedCreatedAt()"></span>
+                    </template>
+                    <span x-text="$store.chatora.itemCountLabel()"></span>
+                  </div>
+                </header>
+
+                <template x-for="item in $store.chatora.renderedItems" :key="item.key">
+                  <section class="chatora-turn" :data-log-no="item.no" :data-log-type="item.type">
+                    <!-- Collapsible tool / trace entries -->
+                    <template x-if="item.isTool">
+                      <details class="chatora-tool-details">
+                        <summary>
+                          <span class="chatora-role-badge" :class="item.roleClass" x-text="item.roleLabel"></span>
+                        </summary>
+                        <div class="chatora-tool-body">
+                          <div class="chatora-prose" x-html="item.html"></div>
+                        </div>
+                      </details>
+                    </template>
+
+                    <!-- Primary conversation turns (User / Assistant) -->
+                    <template x-if="!item.isTool">
+                      <div>
+                        <div class="chatora-turn-meta">
+                          <span class="chatora-role-badge" :class="item.roleClass" x-text="item.roleLabel"></span>
+                        </div>
+                        <div class="chatora-prose" x-html="item.html"></div>
+                        <template x-if="item.attachments && item.attachments.length">
+                          <div class="chatora-turn-attachments">
+                            <strong>Attachments:</strong>
+                            <template x-for="(att, idx) in item.attachments" :key="idx">
+                              <span class="chatora-turn-attachment-item">
+                                <code x-text="att"></code>
+                              </span>
+                            </template>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
+                  </section>
+                </template>
+              </article>
+            </template>
+          </main>
+        </div>
+      </div>
+    </template>
+  </div>
+</body>
+</html>

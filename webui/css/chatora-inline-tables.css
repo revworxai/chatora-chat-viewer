@@ -1,0 +1,41 @@
+/* Chatora Chat Viewer — Toggleable inline chat table wrapping.
+ * Scoped strictly under body.chatora-inline-table-wrap so toggling OFF or
+ * disabling the plugin immediately restores stock Agent Zero table rendering.
+ */
+
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  white-space: normal;
+}
+
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap th,
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap td {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  vertical-align: top;
+  min-width: 4.5rem;
+  padding: 0.5em 0.75em;
+  line-height: 1.45;
+}
+
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap th:first-child,
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap td:first-child {
+  min-width: 2.5rem;
+}
+
+body.chatora-inline-table-wrap .message-body .message-markdown-table-wrap code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

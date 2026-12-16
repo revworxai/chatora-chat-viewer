@@ -1,0 +1,44 @@
+<html>
+<head>
+  <script type="module" src="/plugins/chatora/webui/chatora-store.js"></script>
+</head>
+<body>
+  <div x-data>
+    <template x-if="$store.chatora">
+      <button
+        type="button"
+        id="chatora-read-btn"
+        class="text-button chatora-read-btn"
+        :title="$store.chatora.shortcutTooltip('Open chat in Chatora')"
+        :aria-label="$store.chatora.shortcutTooltip('Open chat in Chatora')"
+        @click="$store.chatora.openChat()"
+      >
+        <x-icon name="menu_book" aria-hidden="true"></x-icon>
+        <p>Read</p>
+      </button>
+    </template>
+  </div>
+  <style>
+    .chatora-read-btn x-icon,
+    .chatora-read-btn .material-symbols-outlined {
+      font-size: 14px;
+      width: 14px;
+      height: 14px;
+      line-height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    @media (max-width: 768px) {
+      .chatora-read-btn x-icon,
+      .chatora-read-btn .material-symbols-outlined {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+      }
+    }
+  </style>
+</body>
+</html>

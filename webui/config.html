@@ -1,0 +1,406 @@
+<html>
+<head>
+  <title>Chatora Chat Viewer</title>
+  <script type="module" src="/plugins/chatora/webui/chatora-store.js"></script>
+</head>
+
+<body>
+  <div
+    x-data="{
+      recording: false,
+      recorderHint: '',
+      _captureHandler: null,
+      startRecording(cfg) {
+        if (this.recording) {
+          this.stopRecording();
+          return;
+        }
+        this.recording = true;
+        this.recorderHint = 'Press shortcut combo (e.g. Ctrl+Shift+A), or Esc to cancel…';
+        $store.chatora?.startShortcutRecording();
+        this._captureHandler = (ev) => {
+          if (!ev || ev.isComposing) return;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          const result = $store.chatora?.captureShortcutFromEvent(ev);
+          if (!result || result.status === 'ignore') return;
+          if (result.status === 'cancelled') {
+            this.recorderHint = 'Cancelled.';
+            this.stopRecording();
+            return;
+          }
+          if (result.status === 'incomplete') {
+            this.recorderHint = 'Include Ctrl, Alt, or Meta with a key (or use F1–F12). Press Esc to cancel.';
+            return;
+          }
+          if (result.status === 'captured') {
+            cfg.toggle_shortcut = result.shortcut;
+            this.recorderHint = 'Captured ' + result.shortcut + '. Click Save to apply.';
+            this.stopRecording();
+          }
+        };
+        window.addEventListener('keydown', this._captureHandler, true);
+      },
+      stopRecording() {
+        this.recording = false;
+        if (this._captureHandler) {
+          window.removeEventListener('keydown', this._captureHandler, true);
+          this._captureHandler = null;
+        }
+        $store.chatora?.stopShortcutRecording();
+      },
+      clearShortcut(cfg) {
+        this.stopRecording();
+        cfg.toggle_shortcut = '';
+        this.recorderHint = 'Shortcut disabled. Click Save to apply.';
+      },
+      resetShortcut(cfg) {
+        this.stopRecording();
+        cfg.toggle_shortcut = $store.chatora?.defaultToggleShortcut || 'Ctrl+Shift+A';
+        this.recorderHint = 'Reset to ' + cfg.toggle_shortcut + '. Click Save to apply.';
+      }
+    }"
+    x-destroy="stopRecording()"
+  >
+    <template x-if="config">
+      <div class="chatora-settings">
+        <style>
+          .chatora-settings .chatora-theme-swatch {
+            margin-top: 0.45rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid var(--chatora-border, #d1d5db);
+            background: var(--chatora-bg, #ffffff);
+            color: var(--chatora-text, #1f2937);
+            font-family: var(--chatora-font-body, sans-serif);
+            font-size: 13px;
+            line-height: 1.5;
+          }
+          .chatora-settings .chatora-theme-swatch-heading {
+            margin: 0 0 0.2rem;
+            font-family: var(--chatora-font-heading, var(--chatora-font-body, sans-serif));
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--chatora-text-heading, inherit);
+          }
+          .chatora-settings .chatora-theme-swatch-body {
+            margin: 0;
+            opacity: 1;
+          }
+          .chatora-settings .chatora-theme-swatch-link {
+            color: var(--chatora-accent, #2563eb);
+            text-decoration: underline;
+            margin-left: 0.4rem;
+          }
+          .chatora-settings .chatora-theme-swatch-code {
+            display: inline-block;
+            margin-left: 0.4rem;
+            padding: 0.05rem 0.35rem;
+            border-radius: 4px;
+            background: var(--chatora-bg-code, rgba(0, 0, 0, 0.06));
+            color: var(--chatora-text, inherit);
+            font-family: var(--chatora-font-mono, monospace);
+            font-size: 12px;
+          }
+          .chatora-settings .chatora-font-control {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            width: 100%;
+          }
+          .chatora-settings .chatora-font-control input[type="range"] {
+            flex: 1 1 auto;
+            min-width: 110px;
+          }
+          .chatora-settings .chatora-font-control input[type="number"] {
+            width: 70px;
+            text-align: center;
+          }
+          .chatora-settings .chatora-shortcut-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            width: 100%;
+          }
+          .chatora-settings .chatora-shortcut-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+          }
+          .chatora-settings .chatora-shortcut-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 130px;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--color-border, #555);
+            background: var(--color-background, rgba(0, 0, 0, 0.12));
+            font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12.5px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+          }
+          .chatora-settings .chatora-shortcut-pill.is-recording {
+            border-color: var(--color-primary, #3b82f6);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+          }
+          .chatora-settings .chatora-shortcut-btn {
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--color-border, #555);
+            background: transparent;
+            color: inherit;
+            font-size: 12px;
+            cursor: pointer;
+          }
+          .chatora-settings .chatora-shortcut-btn:hover {
+            border-color: var(--color-primary, #3b82f6);
+          }
+          .chatora-settings .chatora-shortcut-btn.is-active {
+            background: var(--color-primary, #3b82f6);
+            border-color: var(--color-primary, #3b82f6);
+            color: #ffffff;
+          }
+          .chatora-settings .chatora-shortcut-hint {
+            font-size: 12px;
+            opacity: 0.85;
+          }
+        </style>
+
+        <!-- ===== Inline Chat Enhancement ===== -->
+        <div class="section-title">Inline chat enhancement</div>
+        <div class="section-description">
+          Improve readability directly inside the standard Agent Zero chat stream without opening the reader.
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Wrap inline chat tables</div>
+            <div class="field-description">
+              Allows 3–6 column Markdown tables in chat messages to wrap cleanly instead of forcing horizontal scrollbars. Very wide tables still scroll safely.
+            </div>
+          </div>
+          <div class="field-control">
+            <label class="toggle">
+              <input type="checkbox" x-model="config.inline_table_wrap" />
+              <span class="toggler"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- ===== Reader Appearance ===== -->
+        <div class="section-title">Reader appearance</div>
+        <div class="section-description">
+          Default typography, theme, and layout used when opening Chatora. Changes apply immediately after saving.
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Default theme</div>
+            <div class="field-description">
+              Choose from six offline, clean-room Typora-inspired themes.
+            </div>
+            <div
+              class="chatora-theme-scope chatora-theme-swatch"
+              :data-chatora-theme="config.default_theme || 'whitey'"
+            >
+              <div class="chatora-theme-swatch-heading">The Quick Brown Fox</div>
+              <p class="chatora-theme-swatch-body">
+                Clean reading contrast and balanced line length.
+                <span class="chatora-theme-swatch-link">Link</span>
+                <span class="chatora-theme-swatch-code">inline_code()</span>
+              </p>
+            </div>
+          </div>
+          <div class="field-control">
+            <select x-model="config.default_theme" aria-label="Default theme">
+              <option value="whitey">Whitey (Classic light paper)</option>
+              <option value="github">GitHub (Crisp technical)</option>
+              <option value="gothic">Gothic (Modern geometric)</option>
+              <option value="newsprint">Newsprint (Warm editorial serif)</option>
+              <option value="night">Night (Soft slate dark)</option>
+              <option value="pixyll">Pixyll (Classic serif &amp; cobalt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Default reading width</div>
+            <div class="field-description">
+              Paper (~720px) for book-like reading, Wide (~1020px) for tables and code, or Full (100%).
+            </div>
+          </div>
+          <div class="field-control">
+            <select x-model="config.default_width" aria-label="Default reading width">
+              <option value="paper">Paper (~720px)</option>
+              <option value="wide">Wide (~1020px)</option>
+              <option value="full">Full (100%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Default font size (px)</div>
+            <div class="field-description">
+              Base prose size between 13px and 22px (default: 16px).
+            </div>
+          </div>
+          <div class="field-control">
+            <div class="chatora-font-control">
+              <input
+                type="range"
+                min="13"
+                max="22"
+                step="1"
+                aria-label="Default font size slider"
+                x-model.number="config.default_font_size"
+              />
+              <input
+                type="number"
+                min="13"
+                max="22"
+                step="1"
+                aria-label="Default font size in pixels"
+                x-model.number="config.default_font_size"
+                @change="config.default_font_size = Math.min(22, Math.max(13, Math.round(Number(config.default_font_size) || 16)))"
+                @blur="config.default_font_size = Math.min(22, Math.max(13, Math.round(Number(config.default_font_size) || 16)))"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Default message filter</div>
+            <div class="field-description">
+              Choose which chat log entries appear in whole-chat view by default.
+            </div>
+          </div>
+          <div class="field-control">
+            <select x-model="config.default_filter" aria-label="Default message filter">
+              <option value="conversation">Conversation (User + Assistant)</option>
+              <option value="assistant">Assistant Only</option>
+              <option value="full">Full Trace (includes collapsible tool blocks)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Show Outline / Table of Contents</div>
+            <div class="field-description">
+              Displays the collapsible H1–H4 heading rail on the left when space allows.
+            </div>
+          </div>
+          <div class="field-control">
+            <label class="toggle">
+              <input type="checkbox" x-model="config.show_outline" />
+              <span class="toggler"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Syntax highlighting</div>
+            <div class="field-description">
+              Highlights fenced code blocks offline using Agent Zero's bundled Ace static highlighter.
+            </div>
+          </div>
+          <div class="field-control">
+            <label class="toggle">
+              <input type="checkbox" x-model="config.syntax_highlighting" />
+              <span class="toggler"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- ===== Live Updates & Surfaces ===== -->
+        <div class="section-title">Behavior &amp; surfaces</div>
+        <div class="section-description">
+          Control how Chatora refreshes during active chats and how it integrates with Agent Zero's Right Canvas.
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Auto-refresh on completed turns</div>
+            <div class="field-description">
+              Silently refreshes open whole-chat views when an agent turn completes (preserving scroll position; never re-renders mid-stream).
+            </div>
+          </div>
+          <div class="field-control">
+            <label class="toggle">
+              <input type="checkbox" x-model="config.auto_refresh" />
+              <span class="toggler"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Enable Right-Canvas surface</div>
+            <div class="field-description">
+              Registers Chatora in the Right-Canvas rail for side-by-side reading while typing. When off, the Read button and shortcut open the Full-Viewport Presentation Overlay instead. Reload the page after changing to update the canvas rail.
+            </div>
+          </div>
+          <div class="field-control">
+            <label class="toggle">
+              <input type="checkbox" x-model="config.canvas_enabled" />
+              <span class="toggler"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- ===== Keyboard Shortcut ===== -->
+        <div class="section-title">Keyboard shortcut</div>
+        <div class="section-description">
+          Global shortcut to toggle Chatora open or closed from anywhere in Agent Zero (including while focused in the chat composer). Inside Presentation Overlay, <code>Esc</code> exits and <code>T</code> toggles Zen mode.
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <div class="field-title">Toggle Chatora shortcut</div>
+            <div class="field-description">
+              Default: <code>Ctrl+Shift+A</code>. Click <strong>Record</strong> and press any modifier + key combo (or F1–F12), or click <strong>Clear</strong> to disable.
+            </div>
+          </div>
+          <div class="field-control">
+            <div class="chatora-shortcut-box">
+              <div class="chatora-shortcut-row">
+                <span
+                  class="chatora-shortcut-pill"
+                  :class="{ 'is-recording': recording }"
+                  x-text="recording ? 'Press keys…' : ($store.chatora ? $store.chatora.formatShortcutDisplay(config.toggle_shortcut) : (config.toggle_shortcut || 'Disabled'))"
+                ></span>
+                <button
+                  type="button"
+                  class="chatora-shortcut-btn"
+                  :class="{ 'is-active': recording }"
+                  @click="startRecording(config)"
+                  x-text="recording ? 'Cancel' : 'Record'"
+                ></button>
+                <button
+                  type="button"
+                  class="chatora-shortcut-btn"
+                  @click="clearShortcut(config)"
+                >Clear</button>
+                <button
+                  type="button"
+                  class="chatora-shortcut-btn"
+                  @click="resetShortcut(config)"
+                >Reset</button>
+              </div>
+              <input type="hidden" x-model="config.toggle_shortcut" />
+              <div class="chatora-shortcut-hint" x-show="recorderHint" x-text="recorderHint"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</body>
+</html>

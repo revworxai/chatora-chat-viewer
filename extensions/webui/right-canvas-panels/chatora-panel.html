@@ -1,0 +1,14 @@
+<div
+  class="right-canvas-surface-panel chatora-canvas-surface"
+  data-surface-id="chatora"
+  x-show="$store.rightCanvas?.getSurface?.('chatora')"
+  :class="{
+    'is-active': $store.rightCanvas?.isSurfaceVisible('chatora'),
+    'is-mounted': $store.rightCanvas?.isSurfaceRendered('chatora')
+  }"
+  :aria-hidden="(!$store.rightCanvas?.isSurfaceVisible('chatora')).toString()"
+>
+  <template x-if="$store.rightCanvas?.isSurfaceRendered('chatora')">
+    <x-component path="/plugins/chatora/webui/chatora-panel.html" mode="canvas"></x-component>
+  </template>
+</div>

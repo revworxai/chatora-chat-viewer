@@ -1,0 +1,19 @@
+<html
+  class="surface-modal chatora-modal modal-no-backdrop"
+  data-surface-id="chatora"
+  data-surface-modal-path="/plugins/chatora/webui/main.html"
+  data-surface-dock-title="Open Chatora in canvas"
+  data-surface-dock-icon="dock_to_right"
+  data-canvas-surface="chatora"
+  data-canvas-modal-path="/plugins/chatora/webui/main.html"
+  data-canvas-dock-title="Open Chatora in canvas"
+  data-canvas-dock-icon="dock_to_right"
+>
+<head>
+  <title>Chatora Chat Viewer</title>
+  <script type="module" src="/plugins/chatora/webui/chatora-store.js"></script>
+</head>
+<body class="chatora-modal-body chatora-floating-modal">
+  <x-component path="/plugins/chatora/webui/chatora-panel.html" mode="modal"></x-component>
+</body>
+</html>

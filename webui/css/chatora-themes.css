@@ -1,0 +1,365 @@
+/*
+ * Chatora Chat Viewer — Clean-Room Typora-Inspired Reading Themes
+ * Original MIT-licensed CSS. Zero external URLs or CDNs; uses system fonts
+ * plus Agent Zero's vendored Rubik and Roboto Mono fonts.
+ * Every rule is strictly scoped under `.chatora-theme-scope[data-chatora-theme="..."]`.
+ */
+
+/* ==========================================================================
+   1. WHITEY (Default) — Crisp white paper, airy spacing, balanced contrast
+   ========================================================================== */
+.chatora-theme-scope[data-chatora-theme="whitey"] {
+  --chatora-bg: #ffffff;
+  --chatora-bg-chrome: #f8f9fa;
+  --chatora-bg-elevated: #f3f4f6;
+  --chatora-bg-hover: #eceef2;
+  --chatora-bg-active: #e3e8f0;
+  --chatora-bg-code: #f5f6f8;
+  --chatora-bg-code-header: #eceef2;
+  --chatora-bg-table-head: #f6f7f9;
+  --chatora-bg-table-stripe: #fafbfc;
+  --chatora-bg-quote: transparent;
+  --chatora-bg-highlight: rgba(37, 99, 235, 0.12);
+
+  --chatora-text: #2c313a;
+  --chatora-text-heading: #161a20;
+  --chatora-text-muted: #647080;
+  --chatora-text-quote: #5c6675;
+  --chatora-accent: #2f6db5;
+  --chatora-accent-hover: #1e5292;
+  --chatora-accent-soft: rgba(47, 109, 181, 0.12);
+
+  --chatora-border: #e5e8ec;
+  --chatora-border-strong: #cfd5dd;
+  --chatora-border-quote: #d4dae3;
+  --chatora-hr: #e2e6eb;
+  --chatora-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+
+  --chatora-font-body: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --chatora-font-heading: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --chatora-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --chatora-line-height: 1.72;
+  --chatora-heading-weight: 600;
+  --chatora-h1-border: 1px solid #eceff3;
+  --chatora-h2-border: none;
+
+  /* Ace syntax tokens (light) */
+  --chatora-tok-keyword: #8a2be2;
+  --chatora-tok-string: #1a7f37;
+  --chatora-tok-comment: #6e7781;
+  --chatora-tok-number: #0550ae;
+  --chatora-tok-func: #6639ba;
+  --chatora-tok-type: #953800;
+  --chatora-tok-var: #24292f;
+  --chatora-tok-op: #cf222e;
+  --chatora-tok-tag: #116329;
+  --chatora-tok-attr: #0550ae;
+}
+
+/* ==========================================================================
+   2. GITHUB — Clean GFM documentation styling, crisp borders & subtle surfaces
+   ========================================================================== */
+.chatora-theme-scope[data-chatora-theme="github"] {
+  --chatora-bg: #ffffff;
+  --chatora-bg-chrome: #f6f8fa;
+  --chatora-bg-elevated: #eff2f5;
+  --chatora-bg-hover: #e6ebf1;
+  --chatora-bg-active: #dce6f4;
+  --chatora-bg-code: #f6f8fa;
+  --chatora-bg-code-header: #eaeef2;
+  --chatora-bg-table-head: #f6f8fa;
+  --chatora-bg-table-stripe: #f6f8fa;
+  --chatora-bg-quote: transparent;
+  --chatora-bg-highlight: rgba(9, 105, 218, 0.12);
+
+  --chatora-text: #1f2328;
+  --chatora-text-heading: #1f2328;
+  --chatora-text-muted: #59636e;
+  --chatora-text-quote: #59636e;
+  --chatora-accent: #0969da;
+  --chatora-accent-hover: #0550ae;
+  --chatora-accent-soft: rgba(9, 105, 218, 0.12);
+
+  --chatora-border: #d1d9e0;
+  --chatora-border-strong: #b7c2cc;
+  --chatora-border-quote: #d1d9e0;
+  --chatora-hr: #d1d9e0;
+  --chatora-shadow: 0 1px 6px rgba(31, 35, 40, 0.08);
+
+  --chatora-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --chatora-font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --chatora-font-mono: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Consolas, monospace;
+  --chatora-line-height: 1.65;
+  --chatora-heading-weight: 600;
+  --chatora-h1-border: 1px solid #d1d9e0;
+  --chatora-h2-border: 1px solid #d1d9e0;
+
+  --chatora-tok-keyword: #cf222e;
+  --chatora-tok-string: #0a3069;
+  --chatora-tok-comment: #59636e;
+  --chatora-tok-number: #0550ae;
+  --chatora-tok-func: #8250df;
+  --chatora-tok-type: #953800;
+  --chatora-tok-var: #1f2328;
+  --chatora-tok-op: #cf222e;
+  --chatora-tok-tag: #116329;
+  --chatora-tok-attr: #0550ae;
+}
+
+.chatora-theme-scope[data-chatora-theme="github"] .chatora-prose table th,
+.chatora-theme-scope[data-chatora-theme="github"] .chatora-prose table td {
+  border: 1px solid var(--chatora-border);
+}
+
+/* ==========================================================================
+   3. GOTHIC — Geometric sans-serif clarity, airy proportions, sharp ink
+   ========================================================================== */
+.chatora-theme-scope[data-chatora-theme="gothic"] {
+  --chatora-bg: #fcfcfc;
+  --chatora-bg-chrome: #f4f5f7;
+  --chatora-bg-elevated: #eceef1;
+  --chatora-bg-hover: #e3e6eb;
+  --chatora-bg-active: #d7e4ec;
+  --chatora-bg-code: #f2f4f7;
+  --chatora-bg-code-header: #e7eaef;
+  --chatora-bg-table-head: #f0f2f5;
+  --chatora-bg-table-stripe: #f9fafb;
+  --chatora-bg-quote: #f7f8fa;
+  --chatora-bg-highlight: rgba(36, 132, 193, 0.14);
+
+  --chatora-text: #22262b;
+  --chatora-text-heading: #111418;
+  --chatora-text-muted: #5f6977;
+  --chatora-text-quote: #4f5966;
+  --chatora-accent: #1d6fa5;
+  --chatora-accent-hover: #14537d;
+  --chatora-accent-soft: rgba(29, 111, 165, 0.12);
+
+  --chatora-border: #dde2e8;
+  --chatora-border-strong: #c5cdd6;
+  --chatora-border-quote: #1d6fa5;
+  --chatora-hr: #d7dde5;
+  --chatora-shadow: 0 2px 10px rgba(17, 20, 24, 0.06);
+
+  --chatora-font-body: "Century Gothic", "Avenir Next", "Rubik", "Segoe UI", sans-serif;
+  --chatora-font-heading: "Century Gothic", "Avenir Next", "Rubik", "Segoe UI", sans-serif;
+  --chatora-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --chatora-line-height: 1.78;
+  --chatora-heading-weight: 600;
+  --chatora-h1-border: none;
+  --chatora-h2-border: none;
+
+  --chatora-tok-keyword: #1d6fa5;
+  --chatora-tok-string: #2b7a4b;
+  --chatora-tok-comment: #76808f;
+  --chatora-tok-number: #b45309;
+  --chatora-tok-func: #0e7490;
+  --chatora-tok-type: #9a3412;
+  --chatora-tok-var: #22262b;
+  --chatora-tok-op: #be123c;
+  --chatora-tok-tag: #047857;
+  --chatora-tok-attr: #1d6fa5;
+}
+
+.chatora-theme-scope[data-chatora-theme="gothic"] .chatora-prose h1 {
+  letter-spacing: -0.015em;
+  font-weight: 500;
+}
+
+.chatora-theme-scope[data-chatora-theme="gothic"] .chatora-prose h2 {
+  letter-spacing: 0.01em;
+  font-weight: 600;
+}
+
+.chatora-theme-scope[data-chatora-theme="gothic"] .chatora-prose blockquote {
+  padding: 0.65em 1.1em;
+  border-radius: 0 4px 4px 0;
+}
+
+/* ==========================================================================
+   4. NEWSPRINT — Warm archival paper, classic editorial serif typography
+   ========================================================================== */
+.chatora-theme-scope[data-chatora-theme="newsprint"] {
+  --chatora-bg: #f3f2ee;
+  --chatora-bg-chrome: #eae7df;
+  --chatora-bg-elevated: #e2dfd5;
+  --chatora-bg-hover: #dad6ca;
+  --chatora-bg-active: #d1ccbd;
+  --chatora-bg-code: #e9e6dc;
+  --chatora-bg-code-header: #dfdbd0;
+  --chatora-bg-table-head: #e7e4da;
+  --chatora-bg-table-stripe: #efede6;
+  --chatora-bg-quote: transparent;
+  --chatora-bg-highlight: rgba(139, 90, 43, 0.14);
+
+  --chatora-text: #1f1916;
+  --chatora-text-heading: #140f0c;
+  --chatora-text-muted: #655d53;
+  --chatora-text-quote: #4d453d;
+  --chatora-accent: #0b5a8a;
+  --chatora-accent-hover: #073f61;
+  --chatora-accent-soft: rgba(11, 90, 138, 0.12);
+
+  --chatora-border: #d0cabd;
+  --chatora-border-strong: #b4ad9f;
+  --chatora-border-quote: #a8a090;
+  --chatora-hr: #c5bfb1;
+  --chatora-shadow: 0 2px 10px rgba(31, 25, 22, 0.08);
+
+  --chatora-font-body: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  --chatora-font-heading: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  --chatora-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --chatora-line-height: 1.74;
+  --chatora-heading-weight: 700;
+  --chatora-h1-border: 2px solid #c5bfb1;
+  --chatora-h2-border: 1px solid #d5cfc3;
+
+  --chatora-tok-keyword: #8c2d19;
+  --chatora-tok-string: #2e6b3e;
+  --chatora-tok-comment: #766d62;
+  --chatora-tok-number: #1d4e89;
+  --chatora-tok-func: #6b3e26;
+  --chatora-tok-type: #7c4d00;
+  --chatora-tok-var: #1f1916;
+  --chatora-tok-op: #9b2226;
+  --chatora-tok-tag: #2e6b3e;
+  --chatora-tok-attr: #1d4e89;
+}
+
+.chatora-theme-scope[data-chatora-theme="newsprint"] .chatora-prose blockquote {
+  font-style: italic;
+}
+
+.chatora-theme-scope[data-chatora-theme="newsprint"] .chatora-prose table thead th {
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.85em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--chatora-border-strong);
+}
+
+/* ==========================================================================
+   5. NIGHT — Calm deep charcoal canvas, crisp light ink, WCAG AA+ contrast
+   ========================================================================== */
+.chatora-theme-scope[data-chatora-theme="night"] {
+  --chatora-bg: #262b33;
+  --chatora-bg-chrome: #1f242b;
+  --chatora-bg-elevated: #2e343e;
+  --chatora-bg-hover: #373f4b;
+  --chatora-bg-active: #3f4b5c;
+  --chatora-bg-code: #1b1f26;
+  --chatora-bg-code-header: #222831;
+  --chatora-bg-table-head: #2f3641;
+  --chatora-bg-table-stripe: #2a3039;
+  --chatora-bg-quote: rgba(255, 255, 255, 0.025);
+  --chatora-bg-highlight: rgba(124, 183, 255, 0.16);
+
+  --chatora-text: #dde2ea;
+  --chatora-text-heading: #f4f6f9;
+  --chatora-text-muted: #9aa5b4;
+  --chatora-text-quote: #b2bcc9;
+  --chatora-accent: #7cb7ff;
+  --chatora-accent-hover: #a5ceff;
+  --chatora-accent-soft: rgba(124, 183, 255, 0.16);
+
+  --chatora-border: #3a424f;
+  --chatora-border-strong: #4e5868;
+  --chatora-border-quote: #59677b;
+  --chatora-hr: #3a424f;
+  --chatora-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+
+  --chatora-font-body: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --chatora-font-heading: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --chatora-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --chatora-line-height: 1.72;
+  --chatora-heading-weight: 600;
+  --chatora-h1-border: 1px solid #3a424f;
+  --chatora-h2-border: none;
+
+  /* Ace syntax tokens (dark) */
+  --chatora-tok-keyword: #ff7b72;
+  --chatora-tok-string: #a5d6ff;
+  --chatora-tok-comment: #8b949e;
+  --chatora-tok-number: #79c0ff;
+  --chatora-tok-func: #d2a8ff;
+  --chatora-tok-type: #ffa657;
+  --chatora-tok-var: #e6edf3;
+  --chatora-tok-op: #ff7b72;
+  --chatora-tok-tag: #7ee787;
+  --chatora-tok-attr: #79c0ff;
+}
+
+.chatora-theme-scope[data-chatora-theme="night"] .chatora-prose code:not(pre code) {
+  background: #1b1f26;
+  color: #e9eef6;
+  border-color: #3a424f;
+}
+
+/* ==========================================================================
+   6. PIXYLL — Editorial serif prose paired with confident sans-serif headings
+   ========================================================================== */
+.chatora-theme-scope[data-chatora-theme="pixyll"] {
+  --chatora-bg: #ffffff;
+  --chatora-bg-chrome: #f9f9fa;
+  --chatora-bg-elevated: #f2f2f4;
+  --chatora-bg-hover: #e8e8ec;
+  --chatora-bg-active: #dfeaf7;
+  --chatora-bg-code: #f7f7f8;
+  --chatora-bg-code-header: #ededf0;
+  --chatora-bg-table-head: #f6f6f7;
+  --chatora-bg-table-stripe: #fafafa;
+  --chatora-bg-quote: transparent;
+  --chatora-bg-highlight: rgba(0, 118, 223, 0.12);
+
+  --chatora-text: #2a2a2a;
+  --chatora-text-heading: #191919;
+  --chatora-text-muted: #666666;
+  --chatora-text-quote: #525252;
+  --chatora-accent: #0076df;
+  --chatora-accent-hover: #0054a6;
+  --chatora-accent-soft: rgba(0, 118, 223, 0.11);
+
+  --chatora-border: #e4e4e7;
+  --chatora-border-strong: #c8c8ce;
+  --chatora-border-quote: #4a4a4a;
+  --chatora-hr: #dcdce0;
+  --chatora-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+
+  --chatora-font-body: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  --chatora-font-heading: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --chatora-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --chatora-line-height: 1.76;
+  --chatora-heading-weight: 700;
+  --chatora-h1-border: none;
+  --chatora-h2-border: none;
+
+  --chatora-tok-keyword: #005cc5;
+  --chatora-tok-string: #22863a;
+  --chatora-tok-comment: #6a737d;
+  --chatora-tok-number: #005cc5;
+  --chatora-tok-func: #6f42c1;
+  --chatora-tok-type: #b35900;
+  --chatora-tok-var: #24292e;
+  --chatora-tok-op: #d73a49;
+  --chatora-tok-tag: #22863a;
+  --chatora-tok-attr: #005cc5;
+}
+
+.chatora-theme-scope[data-chatora-theme="pixyll"] .chatora-prose h1 {
+  letter-spacing: -0.02em;
+  font-size: 2.05em;
+}
+
+.chatora-theme-scope[data-chatora-theme="pixyll"] .chatora-prose h2 {
+  letter-spacing: -0.015em;
+}
+
+.chatora-theme-scope[data-chatora-theme="pixyll"] .chatora-prose blockquote {
+  font-style: italic;
+  border-left-width: 3px;
+}
+
+.chatora-theme-scope[data-chatora-theme="pixyll"] .chatora-prose table {
+  border-top: 2px solid var(--chatora-text-heading);
+  border-bottom: 2px solid var(--chatora-text-heading);
+}

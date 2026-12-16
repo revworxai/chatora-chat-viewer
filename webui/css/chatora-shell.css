@@ -1,0 +1,1168 @@
+/*
+ * Chatora Chat Viewer — Reader Shell, Typography, Tables, Outline, Overlay & Zen Layout
+ * Strictly scoped to `.chatora-*` containers; zero leakage to Agent Zero's native UI.
+ * Zero external URLs or CDNs.
+ */
+
+/* Right-canvas and floating modal host sizing */
+.chatora-canvas-surface {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chatora-canvas-surface > x-component,
+.chatora-canvas-surface > .chatora-root,
+.chatora-floating-modal,
+.chatora-floating-modal > x-component {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+/* Modal window sizing when undocked */
+.modal-inner.chatora-modal {
+  box-sizing: border-box;
+  width: min(1040px, calc(100vw - 32px));
+  height: min(760px, calc(100vh - 32px));
+  min-width: min(540px, calc(100vw - 16px));
+  min-height: min(420px, calc(100vh - 16px));
+  max-width: none;
+  max-height: none;
+  resize: both;
+  overflow: hidden;
+}
+
+.modal-inner.chatora-modal.is-focus-mode {
+  left: 8px !important;
+  top: 8px !important;
+  width: calc(100vw - 16px) !important;
+  height: calc(100vh - 16px) !important;
+  transform: none !important;
+}
+
+.modal-inner.chatora-modal .modal-scroll,
+.modal-inner.chatora-modal .modal-bd.chatora-modal-body,
+.modal-inner.chatora-modal .modal-bd.chatora-modal-body > x-component,
+.modal-inner.chatora-modal .modal-bd.chatora-modal-body > x-component > div[x-data],
+.modal-inner.chatora-modal .modal-bd.chatora-modal-body > x-component > div[x-data] > .chatora-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+}
+
+.modal-inner.chatora-modal .modal-header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.chatora-canvas-surface > x-component > div[x-data],
+.chatora-canvas-surface > x-component > div[x-data] > .chatora-root,
+.chatora-overlay > x-component > div[x-data],
+.chatora-overlay > x-component > div[x-data] > .chatora-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.modal-container:has(.chatora-floating-modal) {
+  padding: 0;
+}
+
+/* ==========================================================================
+   Core Reader Shell
+   ========================================================================== */
+.chatora-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--chatora-bg, #ffffff);
+  color: var(--chatora-text, #2c313a);
+  font-family: var(--chatora-font-body, sans-serif);
+  opacity: 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.chatora-root *,
+.chatora-root *::before,
+.chatora-root *::after {
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Toolbar
+   ========================================================================== */
+.chatora-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.65rem;
+  padding: 0.5rem 0.85rem;
+  background: var(--chatora-bg-chrome);
+  border-bottom: 1px solid var(--chatora-border);
+  color: var(--chatora-text);
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.2;
+  flex-shrink: 0;
+  z-index: 4;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.chatora-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.chatora-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: var(--chatora-text-heading);
+  margin-right: 0.25rem;
+  white-space: nowrap;
+}
+
+.chatora-brand .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--chatora-accent);
+}
+
+.chatora-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--chatora-border);
+  margin: 0 0.15rem;
+  flex-shrink: 0;
+}
+
+.chatora-segmented {
+  display: inline-flex;
+  align-items: center;
+  background: var(--chatora-bg-elevated);
+  border: 1px solid var(--chatora-border);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.chatora-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--chatora-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0.26rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.chatora-seg-btn:hover {
+  color: var(--chatora-text-heading);
+  background: var(--chatora-bg-hover);
+}
+
+.chatora-seg-btn.is-active {
+  background: var(--chatora-bg);
+  color: var(--chatora-text-heading);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.chatora-segmented.is-constrained {
+  border-style: dashed;
+  border-color: var(--chatora-border-strong);
+  background: var(--chatora-bg-chrome);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.chatora-segmented.is-constrained:hover,
+.chatora-segmented.is-constrained:focus-within {
+  border-color: var(--chatora-text-muted);
+}
+
+.chatora-segmented.is-constrained .chatora-seg-btn.is-active {
+  background: var(--chatora-bg);
+  color: var(--chatora-text);
+  box-shadow: inset 0 0 0 1px var(--chatora-border-strong);
+}
+
+.chatora-seg-btn.is-equivalent:not(.is-active) {
+  text-decoration: underline dotted var(--chatora-border-strong);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.chatora-seg-btn.is-equivalent:hover,
+.chatora-seg-btn.is-equivalent:focus-visible {
+  text-decoration-color: var(--chatora-text-muted);
+}
+
+.chatora-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  height: 28px;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--chatora-border);
+  background: var(--chatora-bg);
+  color: var(--chatora-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.chatora-btn:hover:not(:disabled) {
+  background: var(--chatora-bg-hover);
+  border-color: var(--chatora-border-strong);
+  color: var(--chatora-text-heading);
+}
+
+.chatora-btn.is-active {
+  background: var(--chatora-accent-soft);
+  border-color: var(--chatora-accent);
+  color: var(--chatora-accent);
+}
+
+.chatora-btn-primary {
+  background: var(--chatora-accent);
+  border-color: var(--chatora-accent);
+  color: #ffffff;
+}
+
+.chatora-btn-primary:hover:not(:disabled) {
+  background: var(--chatora-accent-hover);
+  border-color: var(--chatora-accent-hover);
+  color: #ffffff;
+}
+
+.chatora-btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.chatora-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chatora-btn .material-symbols-outlined {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.chatora-select {
+  height: 28px;
+  padding: 0 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--chatora-border);
+  background: var(--chatora-bg);
+  color: var(--chatora-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chatora-select:hover {
+  border-color: var(--chatora-border-strong);
+}
+
+.chatora-btn:focus-visible,
+.chatora-seg-btn:focus-visible,
+.chatora-select:focus-visible,
+.chatora-toc-link:focus-visible,
+.chatora-code-copy:focus-visible {
+  outline: 2px solid var(--chatora-accent);
+  outline-offset: 2px;
+}
+
+.chatora-font-readout {
+  min-width: 30px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--chatora-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Single-Message Banner
+   ========================================================================== */
+.chatora-single-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--chatora-accent-soft);
+  border-bottom: 1px solid var(--chatora-border);
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  color: var(--chatora-text-heading);
+  flex-shrink: 0;
+}
+
+.chatora-single-banner-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chatora-single-banner-label .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--chatora-accent);
+}
+
+/* ==========================================================================
+   Main Split Body (Outline Rail + Scrollable Reading Canvas)
+   ========================================================================== */
+.chatora-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.chatora-outline {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--chatora-bg-chrome);
+  border-right: 1px solid var(--chatora-border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.chatora-outline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem 0.5rem;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--chatora-text-muted);
+  border-bottom: 1px solid var(--chatora-border);
+  flex-shrink: 0;
+}
+
+.chatora-outline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem 0.4rem 1.25rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.chatora-outline-empty {
+  padding: 0.85rem 0.65rem;
+  font-size: 12px;
+  color: var(--chatora-text-muted);
+  line-height: 1.45;
+}
+
+.chatora-toc-link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--chatora-text-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.38;
+  padding: 0.34rem 0.55rem;
+  border-radius: 5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.chatora-toc-link:hover {
+  background: var(--chatora-bg-hover);
+  color: var(--chatora-text-heading);
+}
+
+.chatora-toc-link.is-active {
+  background: var(--chatora-accent-soft);
+  color: var(--chatora-accent);
+  font-weight: 600;
+}
+
+.chatora-toc-level-1 { padding-left: 0.55rem; font-weight: 600; color: var(--chatora-text); }
+.chatora-toc-level-2 { padding-left: 1.15rem; }
+.chatora-toc-level-3 { padding-left: 1.75rem; font-size: 12px; }
+.chatora-toc-level-4 { padding-left: 2.3rem; font-size: 11.5px; }
+
+.chatora-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1.75rem 2.25rem 4rem;
+  background: var(--chatora-bg);
+}
+
+.chatora-article {
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
+  transition: max-width 0.18s ease;
+}
+
+.chatora-article[data-chatora-width="paper"] {
+  max-width: 720px;
+}
+
+.chatora-article[data-chatora-width="wide"] {
+  max-width: 1020px;
+}
+
+.chatora-article[data-chatora-width="full"] {
+  max-width: 100%;
+}
+
+/* Document Title Header */
+.chatora-doc-header {
+  padding-bottom: 1.15rem;
+  margin-bottom: 1.65rem;
+  border-bottom: 1px solid var(--chatora-border);
+}
+
+.chatora-doc-title {
+  margin: 0 0 0.45rem;
+  font-family: var(--chatora-font-heading);
+  font-size: 1.85em;
+  font-weight: var(--chatora-heading-weight, 600);
+  line-height: 1.24;
+  color: var(--chatora-text-heading);
+  word-break: break-word;
+}
+
+.chatora-doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.9rem;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  color: var(--chatora-text-muted);
+}
+
+/* ==========================================================================
+   Turns & Collapsible Tool Entries
+   ========================================================================== */
+.chatora-turn {
+  position: relative;
+  margin-bottom: 2rem;
+  padding-bottom: 1.65rem;
+  border-bottom: 1px solid var(--chatora-border);
+  border-radius: 8px;
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.chatora-turn:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.chatora-turn.is-highlighted {
+  background: var(--chatora-bg-highlight);
+  box-shadow: 0 0 0 6px var(--chatora-bg-highlight);
+}
+
+.chatora-turn-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11.5px;
+  color: var(--chatora-text-muted);
+}
+
+.chatora-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: var(--chatora-bg-elevated);
+  color: var(--chatora-text-muted);
+  border: 1px solid var(--chatora-border);
+}
+
+.chatora-role-user {
+  color: var(--chatora-accent);
+  background: var(--chatora-accent-soft);
+  border-color: transparent;
+}
+
+.chatora-role-response {
+  color: var(--chatora-text-heading);
+}
+
+.chatora-role-warning {
+  color: #b45309;
+  border-color: rgba(180, 83, 9, 0.35);
+}
+
+.chatora-role-error {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.chatora-turn-attachments {
+  margin-top: 0.65rem;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  color: var(--chatora-text-muted);
+}
+
+.chatora-turn-attachment-item {
+  margin-left: 0.4rem;
+}
+
+.chatora-tool-details {
+  border: 1px solid var(--chatora-border);
+  border-radius: 8px;
+  background: var(--chatora-bg-chrome);
+  overflow: hidden;
+}
+
+.chatora-tool-details > summary {
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--chatora-text-heading);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  user-select: none;
+}
+
+.chatora-tool-details > summary:hover {
+  background: var(--chatora-bg-hover);
+}
+
+.chatora-tool-body {
+  padding: 0.75rem 1rem 0.9rem;
+  border-top: 1px solid var(--chatora-border);
+  background: var(--chatora-bg);
+}
+
+/* ==========================================================================
+   Prose Typography (Typora-Grade Reading Ergonomics)
+   ========================================================================== */
+.chatora-prose {
+  font-family: var(--chatora-font-body);
+  font-size: var(--chatora-font-size, 16px);
+  line-height: var(--chatora-line-height, 1.72);
+  color: var(--chatora-text);
+  opacity: 1;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.chatora-prose > *:first-child {
+  margin-top: 0;
+}
+
+.chatora-prose > *:last-child {
+  margin-bottom: 0;
+}
+
+.chatora-prose h1,
+.chatora-prose h2,
+.chatora-prose h3,
+.chatora-prose h4,
+.chatora-prose h5,
+.chatora-prose h6 {
+  font-family: var(--chatora-font-heading);
+  font-weight: var(--chatora-heading-weight, 600);
+  color: var(--chatora-text-heading);
+  line-height: 1.3;
+  margin-top: 1.55em;
+  margin-bottom: 0.65em;
+  scroll-margin-top: 1.25rem;
+}
+
+.chatora-prose h1 {
+  font-size: 1.9em;
+  padding-bottom: 0.28em;
+  border-bottom: var(--chatora-h1-border, none);
+}
+
+.chatora-prose h2 {
+  font-size: 1.48em;
+  padding-bottom: 0.22em;
+  border-bottom: var(--chatora-h2-border, none);
+}
+
+.chatora-prose h3 { font-size: 1.24em; }
+.chatora-prose h4 { font-size: 1.08em; }
+.chatora-prose h5 { font-size: 0.98em; }
+.chatora-prose h6 { font-size: 0.92em; color: var(--chatora-text-muted); }
+
+.chatora-prose p {
+  margin: 0 0 1.05em;
+}
+
+.chatora-prose a {
+  color: var(--chatora-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.chatora-prose a:hover {
+  color: var(--chatora-accent-hover);
+}
+
+.chatora-prose strong {
+  font-weight: 650;
+  color: var(--chatora-text-heading);
+}
+
+.chatora-prose ul,
+.chatora-prose ol {
+  margin: 0 0 1.05em;
+  padding-left: 1.65em;
+}
+
+.chatora-prose li {
+  margin: 0.3em 0;
+}
+
+.chatora-prose li > ul,
+.chatora-prose li > ol {
+  margin-top: 0.25em;
+  margin-bottom: 0.25em;
+}
+
+.chatora-prose input[type="checkbox"] {
+  margin-right: 0.45em;
+  accent-color: var(--chatora-accent);
+}
+
+.chatora-prose blockquote {
+  margin: 1.15em 0;
+  padding: 0.45em 1.05em;
+  border-left: 4px solid var(--chatora-border-quote);
+  background: var(--chatora-bg-quote);
+  color: var(--chatora-text-quote);
+}
+
+.chatora-prose blockquote > *:first-child { margin-top: 0; }
+.chatora-prose blockquote > *:last-child { margin-bottom: 0; }
+
+.chatora-prose hr {
+  border: none;
+  border-top: 1px solid var(--chatora-hr);
+  margin: 1.75em 0;
+}
+
+.chatora-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  display: block;
+  margin: 1em 0;
+}
+
+.chatora-prose kbd {
+  display: inline-block;
+  padding: 0.12em 0.4em;
+  font-family: var(--chatora-font-mono);
+  font-size: 0.82em;
+  background: var(--chatora-bg-elevated);
+  border: 1px solid var(--chatora-border-strong);
+  border-radius: 4px;
+  box-shadow: inset 0 -1px 0 var(--chatora-border-strong);
+}
+
+/* Inline code */
+.chatora-prose code:not(pre code) {
+  font-family: var(--chatora-font-mono);
+  font-size: 0.87em;
+  padding: 0.14em 0.38em;
+  border-radius: 4px;
+  background: var(--chatora-bg-code);
+  border: 1px solid var(--chatora-border);
+  color: var(--chatora-text-heading);
+  word-break: break-word;
+}
+
+/* KaTeX math blocks */
+.chatora-prose latex[data-display="true"] {
+  display: block;
+  overflow-x: auto;
+  margin: 1.1em 0;
+  padding: 0.25em 0;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Tables — Wrapped Cells, Full Width, Sticky Header on Tall Tables
+   ========================================================================== */
+.chatora-prose .chatora-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: min(74vh, 720px);
+  margin: 1.25em 0;
+  border-radius: 6px;
+}
+
+.chatora-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  margin: 0;
+  font-size: 0.93em;
+  line-height: 1.55;
+  table-layout: auto;
+  white-space: normal;
+}
+
+.chatora-prose table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--chatora-bg-table-head);
+  color: var(--chatora-text-heading);
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 2px solid var(--chatora-border-strong);
+}
+
+.chatora-prose table th,
+.chatora-prose table td {
+  padding: 0.62em 0.88em;
+  border-bottom: 1px solid var(--chatora-border);
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  min-width: 76px;
+}
+
+.chatora-prose table tbody tr:nth-child(even) {
+  background: var(--chatora-bg-table-stripe);
+}
+
+.chatora-prose table code:not(pre code) {
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Code Blocks & Vendored Ace Static Highlight Tokens
+   ========================================================================== */
+.chatora-prose .chatora-code-block {
+  margin: 1.2em 0;
+  border: 1px solid var(--chatora-border);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--chatora-bg-code);
+}
+
+.chatora-prose .chatora-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.34rem 0.7rem;
+  background: var(--chatora-bg-code-header);
+  border-bottom: 1px solid var(--chatora-border);
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11.5px;
+  color: var(--chatora-text-muted);
+}
+
+.chatora-prose .chatora-code-lang {
+  font-family: var(--chatora-font-mono);
+  font-size: 11px;
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+}
+
+.chatora-prose .chatora-code-copy {
+  appearance: none;
+  border: 1px solid var(--chatora-border-strong);
+  background: var(--chatora-bg);
+  color: var(--chatora-text);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0.14rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.chatora-prose .chatora-code-copy:hover {
+  background: var(--chatora-bg-hover);
+}
+
+.chatora-prose .chatora-code-copy.is-copied {
+  border-color: var(--chatora-accent);
+  color: var(--chatora-accent);
+}
+
+.chatora-prose pre {
+  margin: 0;
+  padding: 0.9rem 1.05rem;
+  overflow-x: auto;
+  background: var(--chatora-bg-code);
+  font-family: var(--chatora-font-mono);
+  font-size: 0.87em;
+  line-height: 1.56;
+  color: var(--chatora-text);
+}
+
+.chatora-prose pre code {
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  white-space: pre;
+}
+
+/* Normalize Ace static highlight wrapper so it inherits our theme cleanly */
+.chatora-prose code.chatora-code-highlighted .ace_static_highlight {
+  background: transparent !important;
+  color: var(--chatora-text) !important;
+  font-family: var(--chatora-font-mono) !important;
+  font-size: inherit !important;
+  line-height: 1.56 !important;
+  white-space: pre !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_line {
+  background: transparent !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_keyword,
+.chatora-prose code.chatora-code-highlighted .ace_storage,
+.chatora-prose code.chatora-code-highlighted .ace_storage.ace_type {
+  color: var(--chatora-tok-keyword) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_string,
+.chatora-prose code.chatora-code-highlighted .ace_string.ace_regexp {
+  color: var(--chatora-tok-string) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_comment {
+  color: var(--chatora-tok-comment) !important;
+  font-style: italic;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_constant.ace_numeric,
+.chatora-prose code.chatora-code-highlighted .ace_constant.ace_language,
+.chatora-prose code.chatora-code-highlighted .ace_constant.ace_character {
+  color: var(--chatora-tok-number) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_support.ace_function,
+.chatora-prose code.chatora-code-highlighted .ace_entity.ace_name.ace_function,
+.chatora-prose code.chatora-code-highlighted .ace_identifier.ace_function {
+  color: var(--chatora-tok-func) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_support.ace_type,
+.chatora-prose code.chatora-code-highlighted .ace_support.ace_class,
+.chatora-prose code.chatora-code-highlighted .ace_entity.ace_name.ace_type {
+  color: var(--chatora-tok-type) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_variable,
+.chatora-prose code.chatora-code-highlighted .ace_identifier {
+  color: var(--chatora-tok-var) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_keyword.ace_operator,
+.chatora-prose code.chatora-code-highlighted .ace_punctuation.ace_operator {
+  color: var(--chatora-tok-op) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_meta.ace_tag,
+.chatora-prose code.chatora-code-highlighted .ace_entity.ace_name.ace_tag {
+  color: var(--chatora-tok-tag) !important;
+}
+
+.chatora-prose code.chatora-code-highlighted .ace_entity.ace_other.ace_attribute-name {
+  color: var(--chatora-tok-attr) !important;
+}
+
+/* ==========================================================================
+   Empty / Loading / Error States
+   ========================================================================== */
+.chatora-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 240px;
+  padding: 2.5rem 1.5rem;
+  color: var(--chatora-text-muted);
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  gap: 0.65rem;
+}
+
+.chatora-state .material-symbols-outlined {
+  font-size: 40px;
+  opacity: 0.65;
+}
+
+.chatora-state-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--chatora-text-heading);
+}
+
+.chatora-state-desc {
+  margin: 0;
+  font-size: 13px;
+  max-width: 380px;
+  line-height: 1.5;
+}
+
+.chatora-skeleton {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.5rem 0;
+}
+
+.chatora-skeleton-line {
+  height: 15px;
+  border-radius: 6px;
+  background: var(--chatora-bg-elevated);
+  animation: chatora-pulse 1.3s ease-in-out infinite;
+}
+
+.chatora-skeleton-line.is-title {
+  height: 28px;
+  width: 55%;
+}
+
+.chatora-skeleton-line.is-short {
+  width: 72%;
+}
+
+@keyframes chatora-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* ==========================================================================
+   Full-Viewport Presentation / Zoom Overlay & Zen Mode
+   ========================================================================== */
+.chatora-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6200;
+  display: flex;
+  flex-direction: column;
+  background: var(--chatora-bg, #ffffff);
+  color: var(--chatora-text, #2c313a);
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.chatora-overlay.is-split {
+  bottom: auto;
+  z-index: 1500;
+  height: min(80vh, calc(100vh - 120px));
+  border-bottom: 1px solid var(--chatora-border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.chatora-overlay > x-component,
+.chatora-overlay > .chatora-root {
+  height: 100%;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chatora-split-resize-handle {
+  position: relative;
+  flex: 0 0 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--chatora-bg-chrome);
+  border-top: 1px solid var(--chatora-border);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 6;
+  transition: background-color 0.14s ease;
+}
+
+.chatora-split-resize-handle:hover,
+.chatora-split-resize-handle:focus-visible,
+.chatora-overlay.is-resizing-split .chatora-split-resize-handle {
+  background: var(--chatora-bg-hover);
+  outline: none;
+}
+
+.chatora-split-resize-grip {
+  width: 64px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--chatora-text-muted);
+  opacity: 0.72;
+  transition: background-color 0.14s ease, width 0.14s ease, opacity 0.14s ease;
+}
+
+.chatora-split-resize-handle:hover .chatora-split-resize-grip,
+.chatora-split-resize-handle:focus-visible .chatora-split-resize-grip,
+.chatora-overlay.is-resizing-split .chatora-split-resize-grip {
+  width: 72px;
+  background: var(--chatora-accent);
+  opacity: 1;
+}
+
+body.chatora-split-resizing {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+
+.chatora-zen-hover-zone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  z-index: 6210;
+}
+
+.chatora-overlay.is-zen .chatora-toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(-105%);
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: var(--chatora-shadow);
+}
+
+.chatora-overlay.is-zen.is-zen-revealed .chatora-toolbar {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.chatora-zen-pill {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  z-index: 6215;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--chatora-border);
+  background: var(--chatora-bg-chrome);
+  color: var(--chatora-text-muted);
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11.5px;
+  cursor: pointer;
+  opacity: 0.28;
+  transition: opacity 0.18s ease, background-color 0.15s ease;
+}
+
+.chatora-zen-pill:hover,
+.chatora-zen-pill:focus-visible {
+  opacity: 1;
+  color: var(--chatora-text-heading);
+  background: var(--chatora-bg-hover);
+}
+
+/* ==========================================================================
+   Responsive Adjustments (Narrow Canvas Panes & Mobile Viewports)
+   ========================================================================== */
+@media (max-width: 900px) {
+  .chatora-outline {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 8;
+    box-shadow: var(--chatora-shadow);
+  }
+
+  .chatora-scroll {
+    padding: 1.25rem 1.1rem 3rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .chatora-toolbar {
+    padding: 0.45rem 0.55rem;
+    gap: 0.35rem;
+  }
+
+  .chatora-btn-label {
+    display: none;
+  }
+}

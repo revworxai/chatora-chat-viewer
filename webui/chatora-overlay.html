@@ -1,0 +1,71 @@
+<html>
+<head>
+  <script type="module" src="/plugins/chatora/webui/chatora-store.js"></script>
+</head>
+<body>
+  <div x-data>
+    <template x-if="$store.chatora && $store.chatora.overlayOpen">
+      <div
+        id="chatora-presentation-overlay"
+        class="chatora-overlay chatora-theme-scope"
+        role="dialog"
+        :aria-modal="(!$store.chatora.splitMode).toString()"
+        :aria-label="$store.chatora.splitMode ? 'Chatora split reader' : 'Chatora presentation mode'"
+        :data-chatora-theme="$store.chatora.theme"
+        :style="$store.chatora.overlayHeightStyle()"
+        :class="{
+          'is-split': $store.chatora.splitMode,
+          'is-resizing-split': $store.chatora.isResizingSplit,
+          'is-zen': $store.chatora.zenMode,
+          'is-zen-revealed': $store.chatora.zenMode && $store.chatora.zenRevealed
+        }"
+      >
+        <template x-if="$store.chatora.zenMode">
+          <div>
+            <div
+              class="chatora-zen-hover-zone"
+              aria-hidden="true"
+              @mouseenter="$store.chatora.setZenRevealed(true)"
+            ></div>
+            <button
+              type="button"
+              class="chatora-zen-pill"
+              x-show="!$store.chatora.zenRevealed"
+              title="Show toolbar (T) or hover top edge"
+              aria-label="Exit Zen mode and show toolbar"
+              @click="$store.chatora.toggleZenMode()"
+            >
+              <x-icon name="visibility" aria-hidden="true"></x-icon>
+              <span>Zen · T</span>
+            </button>
+          </div>
+        </template>
+
+        <x-component
+          path="/plugins/chatora/webui/chatora-panel.html"
+          mode="overlay"
+        ></x-component>
+
+        <template x-if="$store.chatora.splitMode">
+          <div
+            class="chatora-split-resize-handle"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize Chatora split height (double-click to reset to 80%)"
+            title="Drag to resize height · Double-click to reset (80%)"
+            tabindex="0"
+            aria-valuemin="25"
+            aria-valuemax="90"
+            :aria-valuenow="Math.round($store.chatora.splitHeightVh)"
+            @pointerdown="$store.chatora.startSplitResize($event)"
+            @dblclick="$store.chatora.resetSplitHeight()"
+            @keydown="$store.chatora.nudgeSplitHeight($event)"
+          >
+            <span class="chatora-split-resize-grip" aria-hidden="true"></span>
+          </div>
+        </template>
+      </div>
+    </template>
+  </div>
+</body>
+</html>

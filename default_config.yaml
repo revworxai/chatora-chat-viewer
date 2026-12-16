@@ -1,0 +1,16 @@
+# Default configuration for Chatora Chat Viewer (`chatora`).
+# Every key bound in webui/config.html must be defined here.
+
+# Inline chat enhancement
+inline_table_wrap: true        # Remove nowrap on chat tables so cells wrap cleanly
+
+# Reader defaults
+default_theme: whitey          # whitey | github | gothic | newsprint | night | pixyll
+default_width: wide            # paper (720px) | wide (1020px) | full (100%)
+default_font_size: 16          # Base prose size in px (13..22)
+default_filter: conversation   # conversation | assistant | full
+show_outline: true             # Show collapsible Outline/TOC rail when space allows
+syntax_highlighting: true      # Highlight fenced code blocks via vendored Ace
+auto_refresh: true             # Refresh open whole-chat reader when an agent turn completes
+canvas_enabled: true           # Register Chatora in the Right Canvas rail
+toggle_shortcut: "Ctrl+Shift+A" # Global toggle shortcut (empty string disables)
