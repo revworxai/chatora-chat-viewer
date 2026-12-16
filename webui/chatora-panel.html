@@ -210,7 +210,7 @@
                   class="chatora-btn chatora-btn-primary"
                   title="Open full-viewport presentation overlay"
                   aria-label="Present full-screen"
-                  @click="$store.chatora.openOverlay()"
+                  @click="$store.chatora.openOverlay({ preserveCurrentScroll: true })"
                 >
                   <x-icon name="fullscreen" aria-hidden="true"></x-icon>
                   <span class="chatora-btn-label">Present</span>

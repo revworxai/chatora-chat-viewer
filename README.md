@@ -17,7 +17,7 @@ Read long structured responses, wide Markdown tables, math formulas, and syntax-
   - **Pop-out Browser Tab:** Opens a self-contained, same-origin HTML document in a new tab with native browser `Cmd/Ctrl+F` search, dual-monitor support, and `@media print` styling for crisp PDF export.
 - **Per-Message & Full-Chat Reading:**
   - Click the **Read in Chatora** icon on any user or assistant message to inspect that message immediately, then click **View in full chat** to expand the entire thread scrolled directly to that message.
-  - Click **Read** in the bottom chat composer bar (next to Export) or the Right-Canvas rail icon to open the full conversation, fetched directly from the backend so messages virtualized out of the DOM are always included.
+  - Click **Read** in the bottom chat composer bar (next to Export) or the Right-Canvas rail icon to open the full conversation, fetched directly from the backend so messages virtualized out of the DOM are always included. Whole-chat views automatically open at the start of the most recent entry (configurable via **Open at latest entry** in Plugin Settings).
 - **Message Scope Filters:** Switch in one click between **Conversation** (User + Assistant), **Assistant Only**, and **Full Trace** (includes collapsible `<details>` tool/code/system blocks).
 - **Six Clean-Room Typora-Inspired Themes (100% Offline):**
   - **Whitey** *(default)* — Airy classic light paper with crisp hairline rules
@@ -94,6 +94,7 @@ Settings live under **Settings → Plugins → Chatora Chat Viewer** (and are al
 | `show_outline` | `true` | `true` / `false` | Show collapsible Outline / TOC rail when space allows |
 | `syntax_highlighting` | `true` | `true` / `false` | Highlight fenced code blocks offline via vendored Ace |
 | `auto_refresh` | `true` | `true` / `false` | Silently refresh open whole-chat views when an agent turn completes |
+| `scroll_to_latest` | `true` | `true` / `false` | Automatically open whole-chat views at the start of the most recent entry (`false` opens at top) |
 | `canvas_enabled` | `true` | `true` / `false` | Register Chatora in the Right-Canvas rail *(reload page after toggling)* |
 | `toggle_shortcut` | `"Ctrl+Shift+A"` | Modifier + key combo, `F1`–`F12`, or `""` | Global toggle shortcut (empty string disables) |
 

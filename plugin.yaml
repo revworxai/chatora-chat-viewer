@@ -3,7 +3,7 @@
 name: chatora
 title: Chatora Chat Viewer
 description: Typora-inspired read-only Markdown chat viewer with docked Right-Canvas, Floating Window, Full-Viewport Presentation Overlay, draggable Split View, Pop-out Tab, six offline themes, and toggleable inline chat table wrapping.
-version: 1.0.0
+version: 1.0.1
 settings_sections: []
 per_project_config: false
 per_agent_config: false

@@ -99,6 +99,8 @@ class ChatoraContractTests(unittest.TestCase):
 
         # Validate default value domains
         self.assertIsInstance(defaults["inline_table_wrap"], bool)
+        self.assertIsInstance(defaults["scroll_to_latest"], bool)
+        self.assertIs(defaults["scroll_to_latest"], True)
         self.assertIn(defaults["default_theme"], EXPECTED_THEMES)
         self.assertIn(defaults["default_width"], EXPECTED_WIDTHS)
         self.assertIn(defaults["default_filter"], EXPECTED_FILTERS)

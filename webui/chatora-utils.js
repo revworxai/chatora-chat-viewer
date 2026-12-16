@@ -41,6 +41,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   show_outline: true,
   syntax_highlighting: true,
   auto_refresh: true,
+  scroll_to_latest: true,
   canvas_enabled: true,
   toggle_shortcut: "Ctrl+Shift+A",
 });
@@ -72,6 +73,7 @@ export function normalizeConfig(raw) {
     show_outline: src.show_outline !== false,
     syntax_highlighting: src.syntax_highlighting !== false,
     auto_refresh: src.auto_refresh !== false,
+    scroll_to_latest: src.scroll_to_latest !== false,
     canvas_enabled: src.canvas_enabled !== false,
     toggle_shortcut:
       typeof src.toggle_shortcut === "string"
@@ -274,6 +276,87 @@ export function applyScrollTops(map) {
       scroller.scrollTop = top;
     }
   }
+}
+
+export const LATEST_ENTRY_TOP_MARGIN_PX = 16;
+
+/**
+ * Decide which initial scroll action should run after a chat document finishes rendering.
+ * Priority: preserveScroll (refresh/auto-refresh) > explicit targetMessageNo > scrollToLatest > top.
+ */
+export function resolveInitialScrollAction({
+  preserveScroll = false,
+  targetMessageNo = null,
+  scrollToLatest = true,
+  mode = "chat",
+  itemCount = 0,
+} = {}) {
+  if (preserveScroll) return "preserve";
+  if (targetMessageNo !== null && targetMessageNo !== undefined) return "message";
+  if (mode === "chat" && Number(itemCount) > 0 && Boolean(scrollToLatest)) return "latest";
+  return "top";
+}
+
+/**
+ * Compute the scrollTop that aligns the top of the latest `.chatora-turn` to the top of
+ * `.chatora-scroll` (with small top breathing room), clamped to `[0, maxScrollTop]`.
+ * Single-turn threads stay at `0` so the document title header remains visible.
+ */
+export function computeLatestEntryScrollTop(scroller, marginPx = LATEST_ENTRY_TOP_MARGIN_PX) {
+  if (!scroller || !scroller.isConnected) return null;
+  if (typeof scroller.querySelectorAll !== "function") return null;
+  const turns = scroller.querySelectorAll(".chatora-turn");
+  if (!turns || !turns.length) return null;
+  if (turns.length === 1) return 0;
+
+  const scrollHeight = Number(scroller.scrollHeight);
+  const clientHeight = Number(scroller.clientHeight);
+  if (!Number.isFinite(scrollHeight) || scrollHeight <= 0 || !Number.isFinite(clientHeight) || clientHeight <= 0) {
+    return null;
+  }
+
+  const lastTurn = turns[turns.length - 1];
+  const scrollerRect =
+    typeof scroller.getBoundingClientRect === "function" ? scroller.getBoundingClientRect() : null;
+  const turnRect =
+    typeof lastTurn?.getBoundingClientRect === "function" ? lastTurn.getBoundingClientRect() : null;
+  if (!scrollerRect || !turnRect || !Number.isFinite(scrollerRect.top) || !Number.isFinite(turnRect.top)) {
+    return null;
+  }
+
+  const margin = Number.isFinite(Number(marginPx)) && Number(marginPx) >= 0 ? Number(marginPx) : LATEST_ENTRY_TOP_MARGIN_PX;
+  const currentTop = Number.isFinite(Number(scroller.scrollTop)) ? Number(scroller.scrollTop) : 0;
+  const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
+  const rawTop = Math.round(currentTop + (turnRect.top - scrollerRect.top) - margin);
+  return Math.max(0, Math.min(maxScrollTop, rawTop));
+}
+
+/**
+ * Instantaneously scroll all connected roots with rendered `.chatora-turn` items to the start
+ * of the latest entry. Returns the number of scrollers updated.
+ */
+export function scrollRootsToLatestEntry(
+  roots,
+  { marginPx = LATEST_ENTRY_TOP_MARGIN_PX, onScrolled = null } = {},
+) {
+  let updated = 0;
+  for (const root of roots || []) {
+    if (!root?.isConnected) continue;
+    const scroller = root.querySelector?.(".chatora-scroll");
+    if (!scroller || !scroller.isConnected) continue;
+    const targetTop = computeLatestEntryScrollTop(scroller, marginPx);
+    if (targetTop === null) continue;
+    if (typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({ top: targetTop, behavior: "instant" });
+    } else {
+      scroller.scrollTop = targetTop;
+    }
+    updated += 1;
+    if (typeof onScrolled === "function") {
+      onScrolled(scroller);
+    }
+  }
+  return updated;
 }
 
 /**

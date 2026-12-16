@@ -57,6 +57,8 @@ import {
   selectActiveRoot,
   captureScrollTops,
   applyScrollTops,
+  resolveInitialScrollAction,
+  scrollRootsToLatestEntry,
 } from "/plugins/chatora/webui/chatora-utils.js";
 
 export {
@@ -114,7 +116,9 @@ let _refreshTimer = null;
 let _enhanceTimer = null;
 let _scrollSpyRaf = null;
 let _pendingScrollEl = null;
+let _pendingScrollSyncOutline = false;
 let _pendingScrollRestore = null;
+let _pendingScrollToLatest = false;
 let _pendingHandoffScrollTop = null;
 let _priorFocusEl = null;
 let _priorBodyOverflow = null;
@@ -162,6 +166,7 @@ const model = {
   showOutline: DEFAULT_CONFIG.show_outline,
   syntaxHighlighting: DEFAULT_CONFIG.syntax_highlighting,
   autoRefresh: DEFAULT_CONFIG.auto_refresh,
+  scrollToLatest: DEFAULT_CONFIG.scroll_to_latest,
   inlineTableWrap: DEFAULT_CONFIG.inline_table_wrap,
   canvasEnabled: DEFAULT_CONFIG.canvas_enabled,
   toggleShortcut: DEFAULT_CONFIG.toggle_shortcut,
@@ -254,6 +259,7 @@ const model = {
     this.inlineTableWrap = normalized.inline_table_wrap;
     this.syntaxHighlighting = normalized.syntax_highlighting;
     this.autoRefresh = normalized.auto_refresh;
+    this.scrollToLatest = normalized.scroll_to_latest;
     this.canvasEnabled = normalized.canvas_enabled;
     this.toggleShortcut = normalized.toggle_shortcut;
 
@@ -334,6 +340,7 @@ const model = {
       show_outline: this.showOutline,
       syntax_highlighting: this.syntaxHighlighting,
       auto_refresh: this.autoRefresh,
+      scroll_to_latest: this.scrollToLatest,
       canvas_enabled: this.canvasEnabled,
       toggle_shortcut: this.toggleShortcut,
     });
@@ -640,6 +647,8 @@ const model = {
       }
     }
 
+    const hadHandoffScroll = _pendingHandoffScrollTop !== null;
+
     if (mode === "overlay") {
       queueMicrotask(() => {
         const scrollEl = el.querySelector?.(".chatora-scroll");
@@ -649,6 +658,8 @@ const model = {
             _pendingHandoffScrollTop = null;
             this._applyScrollTops(new Map([[scrollEl, top]]));
             requestAnimationFrame(() => this._applyScrollTops(new Map([[scrollEl, top]])));
+          } else if (_pendingScrollToLatest && this.renderedItems.length && !this.loading) {
+            this._scrollSingleRootToLatest(el);
           }
           if (!this.splitMode && typeof scrollEl.focus === "function") {
             try {
@@ -669,6 +680,10 @@ const model = {
           requestAnimationFrame(() => this._applyScrollTops(new Map([[scrollEl, top]])));
         }
       });
+    } else if (_pendingScrollToLatest && this.renderedItems.length && !this.loading) {
+      queueMicrotask(() => {
+        this._scrollSingleRootToLatest(el);
+      });
     }
 
     if (!this.configLoaded) {
@@ -676,7 +691,18 @@ const model = {
     }
 
     if (this.renderedItems.length) {
-      this.scheduleDomEnhance();
+      if (mode === "modal" && this.mode === "chat" && !hadHandoffScroll) {
+        const activeCtx = this.getActiveContextId();
+        if (activeCtx && activeCtx !== this.ctxid && !this.loading) {
+          this.loadChat(activeCtx);
+        } else if (this.scrollToLatest && !this.loading) {
+          this.scheduleScrollToLatest();
+        } else {
+          this.scheduleDomEnhance();
+        }
+      } else {
+        this.scheduleDomEnhance();
+      }
     } else if (!this.loading && this.mode === "chat") {
       const activeCtx = this.getActiveContextId();
       if (activeCtx && activeCtx !== this.ctxid) {
@@ -728,6 +754,7 @@ const model = {
     const scrollPositions = preserveScroll ? this._captureScrollTops() : null;
     if (!preserveScroll) {
       _pendingScrollRestore = null;
+      _pendingScrollToLatest = false;
     }
 
     if (!options.silent && !(preserveScroll && sameLoadedChat)) {
@@ -768,13 +795,25 @@ const model = {
 
       this.loading = false;
 
-      if (preserveScroll && scrollPositions) {
+      const scrollAction = resolveInitialScrollAction({
+        preserveScroll: Boolean(preserveScroll && scrollPositions),
+        targetMessageNo: this.targetMessageNo,
+        scrollToLatest: this.scrollToLatest,
+        mode: this.mode,
+        itemCount: this.renderedItems.length,
+      });
+
+      if (scrollAction === "preserve") {
         _pendingScrollRestore = scrollPositions;
         this._restoreScrollTops(scrollPositions);
-      } else if (this.targetMessageNo !== null && this.targetMessageNo !== undefined) {
+      } else if (scrollAction === "message") {
         const targetNo = this.targetMessageNo;
         this.targetMessageNo = null;
         this.scheduleScrollToMessage(targetNo);
+      } else if (scrollAction === "latest") {
+        this.scheduleScrollToLatest();
+      } else if (scrollAction === "top") {
+        this._resetScrollToTop();
       }
       return true;
     } catch (error) {
@@ -870,6 +909,16 @@ const model = {
         const pending = _pendingScrollRestore;
         _pendingScrollRestore = null;
         this._applyScrollTops(pending);
+      } else if (_pendingScrollToLatest && this.mode === "chat" && this.renderedItems.length && !this.loading) {
+        const updated = this._applyScrollToLatest();
+        if (updated > 0) {
+          requestAnimationFrame(() => {
+            if (_pendingScrollToLatest) {
+              this._applyScrollToLatest();
+              _pendingScrollToLatest = false;
+            }
+          });
+        }
       }
     }, 24);
   },
@@ -887,6 +936,62 @@ const model = {
     requestAnimationFrame(() => {
       this._applyScrollTops(map);
     });
+  },
+
+  _syncOutlineActiveIntoView(scroller) {
+    const root = scroller?.closest?.(".chatora-root");
+    const outlineList = root?.querySelector?.(".chatora-outline-list");
+    const activeLink = outlineList?.querySelector?.(".chatora-toc-link.is-active");
+    if (!outlineList || !activeLink) return;
+    const listRect = outlineList.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    if (linkRect.top < listRect.top) {
+      outlineList.scrollTop -= listRect.top - linkRect.top + 8;
+    } else if (linkRect.bottom > listRect.bottom) {
+      outlineList.scrollTop += linkRect.bottom - listRect.bottom + 8;
+    }
+  },
+
+  _applyScrollToLatest(roots = _mountedRoots) {
+    return scrollRootsToLatestEntry(roots, {
+      onScrolled: (scroller) => {
+        this.onScrollBody(scroller, { syncOutlineScroll: true });
+      },
+    });
+  },
+
+  _scrollSingleRootToLatest(root) {
+    if (!root?.isConnected) return;
+    this._applyScrollToLatest([root]);
+    requestAnimationFrame(() => {
+      if (root?.isConnected && _pendingScrollToLatest) {
+        this._applyScrollToLatest([root]);
+      }
+    });
+  },
+
+  scheduleScrollToLatest() {
+    _pendingScrollToLatest = true;
+    requestAnimationFrame(() => {
+      if (_pendingScrollToLatest && this.mode === "chat" && this.renderedItems.length && !this.loading) {
+        this._applyScrollToLatest();
+      }
+    });
+    this.scheduleDomEnhance();
+  },
+
+  _resetScrollToTop() {
+    _pendingScrollToLatest = false;
+    const targets = new Map();
+    for (const root of _mountedRoots) {
+      if (!root?.isConnected) continue;
+      const scroller = root.querySelector?.(".chatora-scroll");
+      if (scroller) targets.set(scroller, 0);
+    }
+    if (targets.size) {
+      this._applyScrollTops(targets);
+      requestAnimationFrame(() => this._applyScrollTops(targets));
+    }
   },
 
   _applyHandoffScrollToActiveRoot() {
@@ -914,6 +1019,7 @@ const model = {
 
   scrollToHeading(headingId, triggerEl = null) {
     if (!headingId) return;
+    _pendingScrollToLatest = false;
     this.activeHeadingId = headingId;
     const hostRoot = triggerEl?.closest?.(".chatora-root") || this._activeVisibleRoot();
     if (!hostRoot) return;
@@ -923,14 +1029,19 @@ const model = {
     }
   },
 
-  onScrollBody(scrollEl) {
+  onScrollBody(scrollEl, { syncOutlineScroll = false } = {}) {
     if (!scrollEl || !this.headings.length) return;
     _pendingScrollEl = scrollEl;
+    if (syncOutlineScroll) {
+      _pendingScrollSyncOutline = true;
+    }
     if (_scrollSpyRaf !== null) return;
     _scrollSpyRaf = requestAnimationFrame(() => {
       _scrollSpyRaf = null;
       const elToMeasure = _pendingScrollEl;
+      const shouldSyncOutline = _pendingScrollSyncOutline;
       _pendingScrollEl = null;
+      _pendingScrollSyncOutline = false;
       if (!elToMeasure?.isConnected || !this.headings.length) return;
       const scrollRect = elToMeasure.getBoundingClientRect();
       let active = this.headings[0].id;
@@ -946,6 +1057,9 @@ const model = {
       }
       if (active !== this.activeHeadingId) {
         this.activeHeadingId = active;
+      }
+      if (shouldSyncOutline) {
+        requestAnimationFrame(() => this._syncOutlineActiveIntoView(elToMeasure));
       }
     });
   },
@@ -1031,6 +1145,8 @@ const model = {
     };
 
     const reqId = ++_loadRequestSeq;
+    _pendingScrollRestore = null;
+    _pendingScrollToLatest = false;
     this.mode = "message";
     this.ctxid = activeCtx;
     this.chatName = String(entry.chatName || ctxMeta?.name || "Chat Message");
@@ -1059,6 +1175,7 @@ const model = {
         skipSurfaceLoad: true,
       });
     }
+    this._resetScrollToTop();
     return true;
   },
 
@@ -1142,10 +1259,21 @@ const model = {
   openOverlay(options = {}) {
     const split = Boolean(options.split);
     const returnSurface = options.returnSurface ?? null;
-    const preserveHandoffScroll = options.handoffScrollTop;
+    let preserveHandoffScroll = options.handoffScrollTop;
+
+    if (
+      options.preserveCurrentScroll &&
+      (typeof preserveHandoffScroll !== "number" || !Number.isFinite(preserveHandoffScroll))
+    ) {
+      const currentScroll = this._activeVisibleRoot()?.querySelector?.(".chatora-scroll")?.scrollTop;
+      if (typeof currentScroll === "number" && Number.isFinite(currentScroll)) {
+        preserveHandoffScroll = currentScroll;
+      }
+    }
 
     if (typeof preserveHandoffScroll === "number" && Number.isFinite(preserveHandoffScroll)) {
       _pendingHandoffScrollTop = preserveHandoffScroll;
+      _pendingScrollToLatest = false;
     }
 
     if (!this.overlayOpen && typeof document !== "undefined") {

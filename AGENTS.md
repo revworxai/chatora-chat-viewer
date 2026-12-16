@@ -23,7 +23,7 @@
 ## Work Guidance
 
 - Keep backend logic in pure, unit-tested helpers (`helpers/chat_loader.py`, `helpers/chat_formatter.py`); keep `api/chat_markdown.py` as a thin `ApiHandler` shell using standard package imports.
-- Keep pure frontend transforms (Markdown preprocessing, TOC extraction, shortcut parsing/matching, config normalization, root selection, scroll capture/restore, snapshot refresh tracking, Split View bounds/Escape routing, width-preset availability/tooltips/feedback, pop-out assembly) testable in Node (`node --test`).
+- Keep pure frontend transforms (Markdown preprocessing, TOC extraction, shortcut parsing/matching, config normalization, root selection, scroll capture/restore, initial latest-entry scroll policy/positioning, snapshot refresh tracking, Split View bounds/Escape routing, width-preset availability/tooltips/feedback, pop-out assembly) testable in Node (`node --test`).
 
 ## Verification
 

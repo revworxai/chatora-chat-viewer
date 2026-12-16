@@ -22,11 +22,9 @@ export default async function registerChatoraSurface(surfaces) {
       }
       const targetCtx = String(payload?.ctxid || chatora.getActiveContextId()).trim();
       if (!targetCtx) return;
-      if (chatora.mode !== "chat" || chatora.ctxid !== targetCtx || !chatora.renderedItems.length) {
-        await chatora.loadChat(targetCtx);
-      } else {
-        chatora.scheduleDomEnhance();
-      }
+      const sameLoadedChat =
+        chatora.mode === "chat" && chatora.ctxid === targetCtx && chatora.renderedItems.length > 0;
+      await chatora.loadChat(targetCtx, { silent: sameLoadedChat });
     },
     close() {},
   });

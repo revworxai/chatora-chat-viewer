@@ -327,6 +327,25 @@
 
         <div class="field">
           <div class="field-label">
+            <div class="field-title">Open at latest entry</div>
+            <div class="field-description">
+              Automatically scrolls to the start of the most recent message when opening a whole-chat view. Turn off to open at the top of the conversation instead.
+            </div>
+          </div>
+          <div class="field-control">
+            <label class="toggle">
+              <input
+                type="checkbox"
+                :checked="config.scroll_to_latest !== false"
+                @change="config.scroll_to_latest = $event.target.checked"
+              />
+              <span class="toggler"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
             <div class="field-title">Auto-refresh on completed turns</div>
             <div class="field-description">
               Silently refreshes open whole-chat views when an agent turn completes (preserving scroll position; never re-renders mid-stream).

@@ -16,6 +16,7 @@ import {
   captureScrollTops,
   clampFontSize,
   clampSplitHeightVh,
+  computeLatestEntryScrollTop,
   computeSplitBoundsPx,
   configSignature,
   createSnapshotRefreshTracker,
@@ -24,8 +25,10 @@ import {
   measureScrollProseWidth,
   normalizeConfig,
   nudgeSplitHeightVh,
+  resolveInitialScrollAction,
   roleInfoForItem,
   sanitizeFilename,
+  scrollRootsToLatestEntry,
   selectActiveRoot,
   shouldOverlayHandleEscape,
   splitHeightFromPointerY,
@@ -46,6 +49,7 @@ describe("normalizeConfig & configSignature", () => {
       show_outline: false,
       syntax_highlighting: false,
       auto_refresh: false,
+      scroll_to_latest: false,
       canvas_enabled: false,
       toggle_shortcut: "shift+ctrl+k",
     });
@@ -59,9 +63,11 @@ describe("normalizeConfig & configSignature", () => {
       show_outline: false,
       syntax_highlighting: false,
       auto_refresh: false,
+      scroll_to_latest: false,
       canvas_enabled: false,
       toggle_shortcut: "Ctrl+Shift+K",
     });
+    assert.equal(normalizeConfig({}).scroll_to_latest, true);
     assert.equal(clampFontSize(5), 13);
     assert.equal(clampFontSize("NaN"), 16);
     assert.equal(configSignature({ toggle_shortcut: "shift+ctrl+a" }), configSignature({ toggle_shortcut: "Ctrl+Shift+A" }));
@@ -562,5 +568,195 @@ describe("Width preset availability, tooltips, and feedback (Option C)", () => {
     assert.ok(midOverlayWithOutline);
     assert.match(midOverlayWithOutline, /hide the Outline/i);
     assert.doesNotMatch(midOverlayWithOutline, /Split|Present/i);
+  });
+});
+
+describe("Initial scroll to latest entry (Option A)", () => {
+  it("resolves initial scroll policy across activation, refresh, target message, and single-message modes", () => {
+    // Whole-chat activation with scroll_to_latest enabled -> latest
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: false,
+        targetMessageNo: null,
+        scrollToLatest: true,
+        mode: "chat",
+        itemCount: 4,
+      }),
+      "latest",
+    );
+
+    // Setting disabled -> top
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: false,
+        targetMessageNo: null,
+        scrollToLatest: false,
+        mode: "chat",
+        itemCount: 4,
+      }),
+      "top",
+    );
+
+    // Refresh / auto-refresh always preserves scroll even when scrollToLatest is true
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: true,
+        targetMessageNo: null,
+        scrollToLatest: true,
+        mode: "chat",
+        itemCount: 4,
+      }),
+      "preserve",
+    );
+
+    // View in full chat targeting a specific message wins over scrollToLatest
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: false,
+        targetMessageNo: 7,
+        scrollToLatest: true,
+        mode: "chat",
+        itemCount: 12,
+      }),
+      "message",
+    );
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: false,
+        targetMessageNo: 0,
+        scrollToLatest: true,
+        mode: "chat",
+        itemCount: 3,
+      }),
+      "message",
+    );
+
+    // Single-message view and empty chats stay at top
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: false,
+        targetMessageNo: null,
+        scrollToLatest: true,
+        mode: "message",
+        itemCount: 1,
+      }),
+      "top",
+    );
+    assert.equal(
+      resolveInitialScrollAction({
+        preserveScroll: false,
+        targetMessageNo: null,
+        scrollToLatest: true,
+        mode: "chat",
+        itemCount: 0,
+      }),
+      "top",
+    );
+  });
+
+  it("computes scrollTop aligned to the top of the latest turn with breathing room and clamping", () => {
+    // Long latest entry (starts at y=2400 inside a 5000px document, 800px viewport -> maxScrollTop 4200)
+    const longLatestScroller = {
+      isConnected: true,
+      scrollTop: 0,
+      scrollHeight: 5000,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ top: 100 }),
+      querySelectorAll: (sel) =>
+        sel === ".chatora-turn"
+          ? [
+              { getBoundingClientRect: () => ({ top: 180 }) },
+              { getBoundingClientRect: () => ({ top: 2500 }) },
+            ]
+          : [],
+    };
+    // 0 + (2500 - 100) - 16 = 2384
+    assert.equal(computeLatestEntryScrollTop(longLatestScroller, 16), 2384);
+
+    // Short latest entry near bottom (starts at y=2900 inside a 3200px document, 800px viewport -> maxScrollTop 2400)
+    const shortLatestScroller = {
+      isConnected: true,
+      scrollTop: 100,
+      scrollHeight: 3200,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ top: 50 }),
+      querySelectorAll: (sel) =>
+        sel === ".chatora-turn"
+          ? [
+              { getBoundingClientRect: () => ({ top: 60 }) },
+              { getBoundingClientRect: () => ({ top: 2850 }) },
+            ]
+          : [],
+    };
+    // raw = 100 + (2850 - 50) - 16 = 2884, clamped to maxScrollTop = 2400
+    assert.equal(computeLatestEntryScrollTop(shortLatestScroller, 16), 2400);
+
+    // Single-turn chat stays at 0 so the document title header stays visible
+    const singleTurnScroller = {
+      isConnected: true,
+      scrollTop: 0,
+      scrollHeight: 2000,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ top: 100 }),
+      querySelectorAll: (sel) =>
+        sel === ".chatora-turn" ? [{ getBoundingClientRect: () => ({ top: 220 }) }] : [],
+    };
+    assert.equal(computeLatestEntryScrollTop(singleTurnScroller, 16), 0);
+
+    // Disconnected or empty scroller returns null
+    assert.equal(computeLatestEntryScrollTop(null), null);
+    assert.equal(computeLatestEntryScrollTop({ isConnected: false }), null);
+    assert.equal(
+      computeLatestEntryScrollTop({
+        isConnected: true,
+        scrollTop: 0,
+        getBoundingClientRect: () => ({ top: 0 }),
+        querySelectorAll: () => [],
+      }),
+      null,
+    );
+  });
+
+  it("scrolls connected roots instantaneously to the latest entry and invokes onScrolled callback", () => {
+    const scrollCalls = [];
+    const notified = [];
+    const scroller = {
+      isConnected: true,
+      scrollTop: 0,
+      scrollHeight: 4000,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ top: 50 }),
+      querySelectorAll: (sel) =>
+        sel === ".chatora-turn"
+          ? [
+              { getBoundingClientRect: () => ({ top: 120 }) },
+              { getBoundingClientRect: () => ({ top: 1850 }) },
+            ]
+          : [],
+      scrollTo(opts) {
+        scrollCalls.push(opts);
+        this.scrollTop = opts.top;
+      },
+    };
+    const root = {
+      isConnected: true,
+      querySelector: (sel) => (sel === ".chatora-scroll" ? scroller : null),
+    };
+    const disconnectedRoot = {
+      isConnected: false,
+      querySelector: () => {
+        throw new Error("should not query disconnected root");
+      },
+    };
+
+    const count = scrollRootsToLatestEntry([disconnectedRoot, root], {
+      marginPx: 16,
+      onScrolled: (el) => notified.push(el),
+    });
+
+    assert.equal(count, 1);
+    assert.deepEqual(scrollCalls, [{ top: 1784, behavior: "instant" }]);
+    assert.equal(scroller.scrollTop, 1784);
+    assert.deepEqual(notified, [scroller]);
   });
 });
