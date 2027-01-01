@@ -15,6 +15,8 @@
         :style="$store.chatora.overlayHeightStyle()"
         :class="{
           'is-split': $store.chatora.splitMode,
+          'is-anchored': $store.chatora.isSplitAnchored(),
+          'is-anchored-center': $store.chatora.splitMode && $store.chatora.splitAnchor?.align === 'center',
           'is-resizing-split': $store.chatora.isResizingSplit,
           'is-zen': $store.chatora.zenMode,
           'is-zen-revealed': $store.chatora.zenMode && $store.chatora.zenRevealed

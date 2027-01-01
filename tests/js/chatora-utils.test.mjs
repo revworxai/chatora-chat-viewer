@@ -25,6 +25,14 @@ import {
   measureScrollProseWidth,
   normalizeConfig,
   nudgeSplitHeightVh,
+  CANVAS_SURFACE_MODE_DETACHED,
+  CANVAS_SURFACE_MODE_DOCKED,
+  buildOverlayStyle,
+  computeBottomAnchoredScrollTop,
+  normalizeSplitAnchor,
+  resolveCanvasReturnMode,
+  resolveCanvasSplitOrigin,
+  resolveEscapeAction,
   resolveInitialScrollAction,
   roleInfoForItem,
   sanitizeFilename,
@@ -314,8 +322,21 @@ describe("Split-view geometry helpers", () => {
   });
 });
 
-describe("shouldOverlayHandleEscape", () => {
-  it("always intercepts Escape in full-viewport Presentation mode", () => {
+describe("resolveEscapeAction & shouldOverlayHandleEscape (Option B)", () => {
+  it("always closes full-viewport Presentation Overlay on Escape", () => {
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: true,
+        splitMode: false,
+        dockedOpen: false,
+        isEditable: true,
+        hasActiveOverlayModal: true,
+        chatMoreMenuOpen: true,
+        commandsMenuVisible: true,
+        isRightCanvasResizing: true,
+      }),
+      "close-overlay",
+    );
     assert.equal(
       shouldOverlayHandleEscape({
         overlayOpen: true,
@@ -328,7 +349,19 @@ describe("shouldOverlayHandleEscape", () => {
     );
   });
 
-  it("passes Escape through to Agent Zero in Split mode when typing or when A0 modal/menu is open", () => {
+  it("closes Split View on Escape even when focus is in an editable target such as #chat-input", () => {
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: true,
+        splitMode: true,
+        isEditable: true,
+        hasActiveOverlayModal: false,
+        chatMoreMenuOpen: false,
+        commandsMenuVisible: false,
+        isRightCanvasResizing: false,
+      }),
+      "close-overlay",
+    );
     assert.equal(
       shouldOverlayHandleEscape({
         overlayOpen: true,
@@ -336,40 +369,104 @@ describe("shouldOverlayHandleEscape", () => {
         isEditable: true,
         hasActiveOverlayModal: false,
         chatMoreMenuOpen: false,
-      }),
-      false,
-    );
-    assert.equal(
-      shouldOverlayHandleEscape({
-        overlayOpen: true,
-        splitMode: true,
-        isEditable: false,
-        hasActiveOverlayModal: true,
-        chatMoreMenuOpen: false,
-      }),
-      false,
-    );
-    assert.equal(
-      shouldOverlayHandleEscape({
-        overlayOpen: true,
-        splitMode: true,
-        isEditable: false,
-        hasActiveOverlayModal: false,
-        chatMoreMenuOpen: true,
-      }),
-      false,
-    );
-    assert.equal(
-      shouldOverlayHandleEscape({
-        overlayOpen: true,
-        splitMode: true,
-        isEditable: false,
-        hasActiveOverlayModal: false,
-        chatMoreMenuOpen: false,
+        commandsMenuVisible: false,
       }),
       true,
     );
+  });
+
+  it("yields Escape in Split View when an A0 modal, More menu, commands/reference picker, or canvas resize is active", () => {
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: true,
+        splitMode: true,
+        hasActiveOverlayModal: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: true,
+        splitMode: true,
+        chatMoreMenuOpen: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: true,
+        splitMode: true,
+        commandsMenuVisible: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: true,
+        splitMode: true,
+        isRightCanvasResizing: true,
+      }),
+      null,
+    );
+    assert.equal(
+      shouldOverlayHandleEscape({
+        overlayOpen: true,
+        splitMode: true,
+        commandsMenuVisible: true,
+      }),
+      false,
+    );
     assert.equal(shouldOverlayHandleEscape({ overlayOpen: false, splitMode: true }), false);
+  });
+
+  it("closes Docked Right Canvas on Escape even when focus is in #chat-input, while yielding to modals, menus, pickers, and width drag", () => {
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: false,
+        dockedOpen: true,
+        isEditable: true,
+      }),
+      "close-docked",
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: false,
+        dockedOpen: true,
+        hasActiveOverlayModal: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: false,
+        dockedOpen: true,
+        chatMoreMenuOpen: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: false,
+        dockedOpen: true,
+        commandsMenuVisible: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: false,
+        dockedOpen: true,
+        isRightCanvasResizing: true,
+      }),
+      null,
+    );
+    assert.equal(
+      resolveEscapeAction({
+        overlayOpen: false,
+        dockedOpen: false,
+      }),
+      null,
+    );
   });
 });
 
@@ -758,5 +855,197 @@ describe("Initial scroll to latest entry (Option A)", () => {
     assert.deepEqual(scrollCalls, [{ top: 1784, behavior: "instant" }]);
     assert.equal(scroller.scrollTop, 1784);
     assert.deepEqual(notified, [scroller]);
+  });
+});
+
+describe("v3.0 canvas surface mode & split return helpers", () => {
+  it("exports docked ('canvas') and detached ('modal') surface mode constants", () => {
+    assert.equal(CANVAS_SURFACE_MODE_DOCKED, "canvas");
+    assert.equal(CANVAS_SURFACE_MODE_DETACHED, "modal");
+  });
+
+  it("records docked vs detached canvas origin when entering Split View", () => {
+    assert.equal(
+      resolveCanvasSplitOrigin({ sourceMode: "canvas", isCanvasDetached: false }),
+      "canvas",
+    );
+    assert.equal(
+      resolveCanvasSplitOrigin({ sourceMode: "canvas", isCanvasDetached: true }),
+      "canvas-detached",
+    );
+    assert.equal(
+      resolveCanvasSplitOrigin({ sourceMode: "modal", isCanvasDetached: false }),
+      "modal",
+    );
+    assert.equal(
+      resolveCanvasSplitOrigin({ sourceMode: "overlay", isDockedOpen: true, isCanvasDetached: true }),
+      null,
+    );
+    assert.equal(
+      resolveCanvasSplitOrigin({ isDockedOpen: true, isCanvasDetached: true }),
+      "canvas-detached",
+    );
+    assert.equal(
+      resolveCanvasSplitOrigin({ isDockedOpen: true, isCanvasDetached: false }),
+      "canvas",
+    );
+    assert.equal(
+      resolveCanvasSplitOrigin({ isFloatingOpen: true, isDockedOpen: true }),
+      "modal",
+    );
+  });
+
+  it("maps splitReturnSurface back to the matching rightCanvasStore.open mode", () => {
+    assert.equal(resolveCanvasReturnMode("canvas"), "canvas");
+    assert.equal(resolveCanvasReturnMode("canvas-detached"), "modal");
+    assert.equal(resolveCanvasReturnMode("modal"), null);
+    assert.equal(resolveCanvasReturnMode(null), null);
+  });
+});
+
+describe("Canvas-anchored Split View geometry helpers", () => {
+  it("normalizes valid right/center split anchors and rejects invalid or tiny widths", () => {
+    assert.deepEqual(normalizeSplitAnchor({ align: "right", widthPx: 719.6 }), {
+      align: "right",
+      widthPx: 720,
+    });
+    assert.deepEqual(normalizeSplitAnchor({ align: "center", widthPx: 980.2 }), {
+      align: "center",
+      widthPx: 980,
+    });
+    assert.deepEqual(normalizeSplitAnchor({ align: "unknown", widthPx: 600 }), {
+      align: "right",
+      widthPx: 600,
+    });
+    assert.equal(normalizeSplitAnchor(null), null);
+    assert.equal(normalizeSplitAnchor({ align: "right", widthPx: 0 }), null);
+    assert.equal(normalizeSplitAnchor({ align: "right", widthPx: 120 }), null);
+    assert.equal(normalizeSplitAnchor({ align: "right", widthPx: Number.NaN }), null);
+  });
+
+  it("builds full-width, right-anchored, and center-anchored split overlay styles", () => {
+    assert.equal(
+      buildOverlayStyle({
+        splitMode: false,
+        splitHeightVh: 80,
+        viewportHeightPx: 1000,
+        splitAnchor: { align: "right", widthPx: 720 },
+      }),
+      "",
+    );
+
+    assert.equal(
+      buildOverlayStyle({
+        splitMode: true,
+        splitHeightVh: 80,
+        viewportHeightPx: 1000,
+        splitAnchor: null,
+      }),
+      "height: 80vh;",
+    );
+
+    assert.equal(
+      buildOverlayStyle({
+        splitMode: true,
+        splitHeightVh: 80,
+        viewportHeightPx: 1000,
+        splitAnchor: { align: "right", widthPx: 720 },
+      }),
+      "height: 80vh; left: auto; right: 0; width: min(720px, 100vw);",
+    );
+
+    assert.equal(
+      buildOverlayStyle({
+        splitMode: true,
+        splitHeightVh: 80,
+        viewportHeightPx: 1000,
+        splitAnchor: { align: "center", widthPx: 1040 },
+      }),
+      "height: 80vh; left: 50%; right: auto; transform: translateX(-50%); width: min(1040px, 100vw);",
+    );
+  });
+
+  it("computes bottom-anchored scrollTop when entering and exiting Split View", () => {
+    // At bottom of 100vh canvas (scrollH=2000, clientH=900, scrollTop=1100) -> 80vh split (clientH=720)
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 1100,
+        prevClientHeight: 900,
+        prevScrollHeight: 2000,
+        nextClientHeight: 720,
+        nextScrollHeight: 2000,
+      }),
+      1280,
+    );
+
+    // At bottom with minor content reflow (nextScrollHeight grew by 24px) -> stays flush at absolute bottom
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 1100,
+        prevClientHeight: 900,
+        prevScrollHeight: 2000,
+        nextClientHeight: 720,
+        nextScrollHeight: 2024,
+      }),
+      1304,
+    );
+
+    // Mid-thread reading (bottom edge at 1400) -> keeps bottom edge at 1400 after shrinking to 720
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 500,
+        prevClientHeight: 900,
+        prevScrollHeight: 2000,
+        nextClientHeight: 720,
+        nextScrollHeight: 2000,
+      }),
+      680,
+    );
+
+    // Exiting Split (720 -> 900) reverses cleanly back to 500
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 680,
+        prevClientHeight: 720,
+        prevScrollHeight: 2000,
+        nextClientHeight: 900,
+        nextScrollHeight: 2000,
+      }),
+      500,
+    );
+
+    // Short thread that fit in 900px but overflows 720px -> aligns bottom of thread with bottom of panel
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 0,
+        prevClientHeight: 900,
+        prevScrollHeight: 850,
+        nextClientHeight: 720,
+        nextScrollHeight: 850,
+      }),
+      130,
+    );
+
+    // Very short thread (fits inside both) -> clamps to 0
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 0,
+        prevClientHeight: 900,
+        prevScrollHeight: 400,
+        nextClientHeight: 720,
+        nextScrollHeight: 400,
+      }),
+      0,
+    );
+
+    // Invalid heights fall back safely to clamped prevScrollTop
+    assert.equal(
+      computeBottomAnchoredScrollTop({
+        prevScrollTop: 320,
+        prevClientHeight: 0,
+        nextClientHeight: 720,
+      }),
+      320,
+    );
   });
 });

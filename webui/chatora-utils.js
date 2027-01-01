@@ -477,16 +477,50 @@ export function nudgeSplitHeightVh(currentVh, key, viewportHeight = 900, stepVh 
   return null;
 }
 
+export function resolveEscapeAction({
+  overlayOpen = false,
+  splitMode = false,
+  dockedOpen = false,
+  hasActiveOverlayModal = false,
+  chatMoreMenuOpen = false,
+  commandsMenuVisible = false,
+  isRightCanvasResizing = false,
+} = {}) {
+  const blocked = Boolean(
+    hasActiveOverlayModal ||
+    chatMoreMenuOpen ||
+    commandsMenuVisible ||
+    isRightCanvasResizing,
+  );
+  if (overlayOpen) {
+    if (!splitMode) return "close-overlay";
+    return blocked ? null : "close-overlay";
+  }
+  if (dockedOpen) {
+    return blocked ? null : "close-docked";
+  }
+  return null;
+}
+
 export function shouldOverlayHandleEscape({
   overlayOpen = false,
   splitMode = false,
-  isEditable = false,
   hasActiveOverlayModal = false,
   chatMoreMenuOpen = false,
+  commandsMenuVisible = false,
+  isRightCanvasResizing = false,
 } = {}) {
-  if (!overlayOpen) return false;
-  if (!splitMode) return true;
-  return !(isEditable || hasActiveOverlayModal || chatMoreMenuOpen);
+  return (
+    resolveEscapeAction({
+      overlayOpen,
+      splitMode,
+      dockedOpen: false,
+      hasActiveOverlayModal,
+      chatMoreMenuOpen,
+      commandsMenuVisible,
+      isRightCanvasResizing,
+    }) === "close-overlay"
+  );
 }
 
 /**
@@ -628,4 +662,100 @@ export function buildWidthFeedbackMessage(
   }
 
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Right-Canvas surface mode & Split View return routing (A0 v2.x & v3.0+)
+// ---------------------------------------------------------------------------
+
+export const CANVAS_SURFACE_MODE_DOCKED = "canvas";
+export const CANVAS_SURFACE_MODE_DETACHED = "modal";
+
+export function resolveCanvasSplitOrigin({
+  sourceMode = null,
+  isFloatingOpen = false,
+  isDockedOpen = false,
+  isCanvasDetached = false,
+} = {}) {
+  if (sourceMode === "overlay") return null;
+  if (sourceMode === "modal") return "modal";
+  if (sourceMode === "canvas") {
+    return isCanvasDetached ? "canvas-detached" : "canvas";
+  }
+  if (isFloatingOpen) return "modal";
+  if (isDockedOpen) {
+    return isCanvasDetached ? "canvas-detached" : "canvas";
+  }
+  return null;
+}
+
+export function resolveCanvasReturnMode(returnSurface) {
+  if (returnSurface === "canvas") return CANVAS_SURFACE_MODE_DOCKED;
+  if (returnSurface === "canvas-detached") return CANVAS_SURFACE_MODE_DETACHED;
+  return null;
+}
+
+export const MIN_SPLIT_ANCHOR_WIDTH_PX = 240;
+
+export function normalizeSplitAnchor(anchor) {
+  if (!anchor || typeof anchor !== "object") return null;
+  const widthPx = Math.round(Number(anchor.widthPx));
+  if (!Number.isFinite(widthPx) || widthPx < MIN_SPLIT_ANCHOR_WIDTH_PX) {
+    return null;
+  }
+  const align = anchor.align === "center" ? "center" : "right";
+  return { align, widthPx };
+}
+
+export function buildOverlayStyle({
+  splitMode = false,
+  splitHeightVh = DEFAULT_SPLIT_HEIGHT_VH,
+  viewportHeightPx = 900,
+  splitAnchor = null,
+} = {}) {
+  if (!splitMode) return "";
+  const clamped = clampSplitHeightVh(splitHeightVh, viewportHeightPx);
+  const anchor = normalizeSplitAnchor(splitAnchor);
+  if (!anchor) {
+    return `height: ${clamped}vh;`;
+  }
+  if (anchor.align === "center") {
+    return `height: ${clamped}vh; left: 50%; right: auto; transform: translateX(-50%); width: min(${anchor.widthPx}px, 100vw);`;
+  }
+  return `height: ${clamped}vh; left: auto; right: 0; width: min(${anchor.widthPx}px, 100vw);`;
+}
+
+export function computeBottomAnchoredScrollTop({
+  prevScrollTop = 0,
+  prevClientHeight = 0,
+  prevScrollHeight = null,
+  nextClientHeight = 0,
+  nextScrollHeight = null,
+  bottomTolerancePx = 2,
+} = {}) {
+  const baseTop = Number.isFinite(prevScrollTop) ? Math.max(0, prevScrollTop) : 0;
+  const hasNextScrollHeight = Number.isFinite(nextScrollHeight) && nextScrollHeight >= 0;
+  const hasNextClientHeight = Number.isFinite(nextClientHeight) && nextClientHeight > 0;
+  const maxNext =
+    hasNextScrollHeight && hasNextClientHeight
+      ? Math.max(0, nextScrollHeight - nextClientHeight)
+      : null;
+
+  if (!Number.isFinite(prevClientHeight) || prevClientHeight <= 0 || !hasNextClientHeight) {
+    return maxNext !== null ? Math.min(baseTop, maxNext) : baseTop;
+  }
+
+  const hasPrevScrollHeight = Number.isFinite(prevScrollHeight) && prevScrollHeight >= 0;
+  if (hasPrevScrollHeight && maxNext !== null) {
+    const prevMax = Math.max(0, prevScrollHeight - prevClientHeight);
+    if (prevMax - baseTop <= bottomTolerancePx) {
+      return maxNext;
+    }
+  }
+
+  const anchored = baseTop + (prevClientHeight - nextClientHeight);
+  if (maxNext !== null) {
+    return Math.max(0, Math.min(maxNext, anchored));
+  }
+  return Math.max(0, anchored);
 }

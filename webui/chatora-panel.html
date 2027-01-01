@@ -225,7 +225,7 @@
                   class="chatora-btn"
                   :class="{ 'is-active': $store.chatora.splitMode }"
                   :aria-pressed="$store.chatora.splitMode.toString()"
-                  :title="$store.chatora.splitMode ? ($store.chatora.splitReturnSurface === 'canvas' ? 'Exit split view and return to right canvas' : ($store.chatora.splitReturnSurface === 'modal' ? 'Exit split view and return to floating window' : 'Expand back to full-viewport presentation')) : 'Split view (80% height) to reveal chat composer below'"
+                  :title="$store.chatora.splitMode ? ($store.chatora.splitReturnSurface === 'canvas' ? 'Exit split view and return to right canvas' : ($store.chatora.splitReturnSurface === 'canvas-detached' ? 'Exit split view and return to detached canvas' : ($store.chatora.splitReturnSurface === 'modal' ? 'Exit split view and return to floating window' : 'Expand back to full-viewport presentation'))) : 'Split view (80% height) to reveal chat composer below'"
                   aria-label="Toggle split view"
                   @click="$store.chatora.toggleSplitMode('overlay')"
                 >

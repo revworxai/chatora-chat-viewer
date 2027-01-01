@@ -34,6 +34,8 @@ import {
   CHATORA_FILTERS,
   DEFAULT_CONFIG,
   DEFAULT_SPLIT_HEIGHT_VH,
+  CANVAS_SURFACE_MODE_DOCKED,
+  CANVAS_SURFACE_MODE_DETACHED,
   VALID_THEME_IDS,
   VALID_WIDTH_IDS,
   VALID_FILTER_IDS,
@@ -57,6 +59,11 @@ import {
   selectActiveRoot,
   captureScrollTops,
   applyScrollTops,
+  buildOverlayStyle,
+  computeBottomAnchoredScrollTop,
+  normalizeSplitAnchor,
+  resolveCanvasSplitOrigin,
+  resolveCanvasReturnMode,
   resolveInitialScrollAction,
   scrollRootsToLatestEntry,
 } from "/plugins/chatora/webui/chatora-utils.js";
@@ -119,8 +126,37 @@ let _pendingScrollEl = null;
 let _pendingScrollSyncOutline = false;
 let _pendingScrollRestore = null;
 let _pendingScrollToLatest = false;
-let _pendingHandoffScrollTop = null;
+let _pendingHandoffScroll = null;
 let _priorFocusEl = null;
+
+function captureScrollHandoff(scroller, anchor = "top") {
+  if (!scroller) return null;
+  const scrollTop = scroller.scrollTop;
+  if (typeof scrollTop !== "number" || !Number.isFinite(scrollTop)) return null;
+  return {
+    scrollTop,
+    clientHeight: Number.isFinite(scroller.clientHeight) ? scroller.clientHeight : 0,
+    scrollHeight: Number.isFinite(scroller.scrollHeight) ? scroller.scrollHeight : null,
+    anchor,
+  };
+}
+
+function resolveScrollHandoffTop(scroller, handoff) {
+  if (!scroller || !handoff) return null;
+  if (typeof handoff === "number") {
+    return Number.isFinite(handoff) ? Math.max(0, handoff) : null;
+  }
+  if (handoff.anchor === "bottom") {
+    return computeBottomAnchoredScrollTop({
+      prevScrollTop: handoff.scrollTop,
+      prevClientHeight: handoff.clientHeight,
+      prevScrollHeight: handoff.scrollHeight,
+      nextClientHeight: scroller.clientHeight,
+      nextScrollHeight: scroller.scrollHeight,
+    });
+  }
+  return Number.isFinite(handoff.scrollTop) ? Math.max(0, handoff.scrollTop) : null;
+}
 let _priorBodyOverflow = null;
 let _splitResizeCleanup = null;
 
@@ -197,6 +233,7 @@ const model = {
   splitMode: false,
   splitHeightVh: DEFAULT_SPLIT_HEIGHT_VH,
   splitReturnSurface: null,
+  splitAnchor: null,
   isResizingSplit: false,
   zenMode: false,
   zenRevealed: false,
@@ -647,17 +684,16 @@ const model = {
       }
     }
 
-    const hadHandoffScroll = _pendingHandoffScrollTop !== null;
+    const hadHandoffScroll = _pendingHandoffScroll !== null;
 
     if (mode === "overlay") {
       queueMicrotask(() => {
         const scrollEl = el.querySelector?.(".chatora-scroll");
         if (scrollEl) {
-          if (_pendingHandoffScrollTop !== null) {
-            const top = _pendingHandoffScrollTop;
-            _pendingHandoffScrollTop = null;
-            this._applyScrollTops(new Map([[scrollEl, top]]));
-            requestAnimationFrame(() => this._applyScrollTops(new Map([[scrollEl, top]])));
+          if (_pendingHandoffScroll !== null) {
+            const handoff = _pendingHandoffScroll;
+            _pendingHandoffScroll = null;
+            this._applyScrollHandoffToElement(scrollEl, handoff);
           } else if (_pendingScrollToLatest && this.renderedItems.length && !this.loading) {
             this._scrollSingleRootToLatest(el);
           }
@@ -670,14 +706,13 @@ const model = {
           }
         }
       });
-    } else if (_pendingHandoffScrollTop !== null) {
-      const top = _pendingHandoffScrollTop;
-      _pendingHandoffScrollTop = null;
+    } else if (_pendingHandoffScroll !== null) {
+      const handoff = _pendingHandoffScroll;
+      _pendingHandoffScroll = null;
       queueMicrotask(() => {
         const scrollEl = el.querySelector?.(".chatora-scroll");
         if (scrollEl) {
-          this._applyScrollTops(new Map([[scrollEl, top]]));
-          requestAnimationFrame(() => this._applyScrollTops(new Map([[scrollEl, top]])));
+          this._applyScrollHandoffToElement(scrollEl, handoff);
         }
       });
     } else if (_pendingScrollToLatest && this.renderedItems.length && !this.loading) {
@@ -994,16 +1029,28 @@ const model = {
     }
   },
 
+  _applyScrollHandoffToElement(scroller, handoff) {
+    if (!scroller || !handoff) return;
+    const apply = () => {
+      if (!scroller.isConnected) return;
+      const top = resolveScrollHandoffTop(scroller, handoff);
+      if (top !== null) {
+        this._applyScrollTops(new Map([[scroller, top]]));
+      }
+    };
+    apply();
+    requestAnimationFrame(() => apply());
+  },
+
   _applyHandoffScrollToActiveRoot() {
-    if (_pendingHandoffScrollTop === null) return;
-    const top = _pendingHandoffScrollTop;
+    if (_pendingHandoffScroll === null) return;
+    const handoff = _pendingHandoffScroll;
     const attempt = (triesLeft) => {
       const root = this._activeVisibleRoot();
       const scroller = root?.querySelector?.(".chatora-scroll");
       if (scroller) {
-        _pendingHandoffScrollTop = null;
-        this._applyScrollTops(new Map([[scroller, top]]));
-        requestAnimationFrame(() => this._applyScrollTops(new Map([[scroller, top]])));
+        _pendingHandoffScroll = null;
+        this._applyScrollHandoffToElement(scroller, handoff);
         return;
       }
       if (triesLeft > 0) {
@@ -1115,10 +1162,14 @@ const model = {
     if (useOverlay) {
       this.openOverlay();
     } else if (!this.isAnyOpen()) {
-      await rightCanvasStore.open(SURFACE_ID, {
-        ctxid: targetCtx,
-        skipSurfaceLoad: true,
-      });
+      await rightCanvasStore.open(
+        SURFACE_ID,
+        {
+          ctxid: targetCtx,
+          skipSurfaceLoad: true,
+        },
+        CANVAS_SURFACE_MODE_DOCKED,
+      );
     }
 
     return await this.loadChat(targetCtx, {
@@ -1169,11 +1220,15 @@ const model = {
     if (useOverlay) {
       this.openOverlay();
     } else if (!this.isAnyOpen()) {
-      await rightCanvasStore.open(SURFACE_ID, {
-        ctxid: activeCtx,
-        singleMessage: true,
-        skipSurfaceLoad: true,
-      });
+      await rightCanvasStore.open(
+        SURFACE_ID,
+        {
+          ctxid: activeCtx,
+          singleMessage: true,
+          skipSurfaceLoad: true,
+        },
+        CANVAS_SURFACE_MODE_DOCKED,
+      );
     }
     this._resetScrollToTop();
     return true;
@@ -1250,29 +1305,36 @@ const model = {
     }
   },
 
+  isSplitAnchored() {
+    return Boolean(this.splitMode && normalizeSplitAnchor(this.splitAnchor));
+  },
+
   overlayHeightStyle() {
-    if (!this.splitMode) return "";
-    const clamped = clampSplitHeightVh(this.splitHeightVh, this._viewportHeight());
-    return `height: ${clamped}vh;`;
+    return buildOverlayStyle({
+      splitMode: this.splitMode,
+      splitHeightVh: this.splitHeightVh,
+      viewportHeightPx: this._viewportHeight(),
+      splitAnchor: this.splitAnchor,
+    });
   },
 
   openOverlay(options = {}) {
     const split = Boolean(options.split);
     const returnSurface = options.returnSurface ?? null;
-    let preserveHandoffScroll = options.handoffScrollTop;
+    const splitAnchor = split ? normalizeSplitAnchor(options.splitAnchor) : null;
+    let preserveHandoffScroll =
+      options.handoffScroll ??
+      (typeof options.handoffScrollTop === "number" && Number.isFinite(options.handoffScrollTop)
+        ? options.handoffScrollTop
+        : null);
 
-    if (
-      options.preserveCurrentScroll &&
-      (typeof preserveHandoffScroll !== "number" || !Number.isFinite(preserveHandoffScroll))
-    ) {
-      const currentScroll = this._activeVisibleRoot()?.querySelector?.(".chatora-scroll")?.scrollTop;
-      if (typeof currentScroll === "number" && Number.isFinite(currentScroll)) {
-        preserveHandoffScroll = currentScroll;
-      }
+    if (options.preserveCurrentScroll && preserveHandoffScroll === null) {
+      const scroller = this._activeVisibleRoot()?.querySelector?.(".chatora-scroll");
+      preserveHandoffScroll = captureScrollHandoff(scroller, split ? "bottom" : "top");
     }
 
-    if (typeof preserveHandoffScroll === "number" && Number.isFinite(preserveHandoffScroll)) {
-      _pendingHandoffScrollTop = preserveHandoffScroll;
+    if (preserveHandoffScroll !== null) {
+      _pendingHandoffScroll = preserveHandoffScroll;
       _pendingScrollToLatest = false;
     }
 
@@ -1282,6 +1344,7 @@ const model = {
 
     this.splitMode = split;
     this.splitReturnSurface = split ? returnSurface : null;
+    this.splitAnchor = splitAnchor;
     if (split) {
       this.splitHeightVh = clampSplitHeightVh(this.splitHeightVh, this._viewportHeight());
       this._unlockBodyScroll();
@@ -1303,6 +1366,7 @@ const model = {
     this.overlayOpen = false;
     this.splitMode = false;
     this.splitReturnSurface = null;
+    this.splitAnchor = null;
     this.zenMode = false;
     this.zenRevealed = false;
     this._unlockBodyScroll();
@@ -1321,24 +1385,35 @@ const model = {
   async toggleSplitMode(sourceMode = null) {
     // 1. Already in overlay: toggle between full-viewport (100vh) and top-anchored split (default 80vh)
     if (this.overlayOpen) {
+      const overlayScroller = this._activeVisibleRoot()?.querySelector?.(".chatora-scroll");
+      const bottomHandoff = captureScrollHandoff(overlayScroller, "bottom");
+
       if (this.splitMode) {
         this._stopSplitResize();
         const returnSurface = this.splitReturnSurface;
-        const currentScroll = this._activeVisibleRoot()?.querySelector?.(".chatora-scroll")?.scrollTop;
 
-        if (returnSurface === "canvas" && this.canvasEnabled && !rightCanvasStore?.isMobileMode) {
-          _pendingHandoffScrollTop = Number.isFinite(currentScroll) ? currentScroll : null;
+        const canvasReturnMode = resolveCanvasReturnMode(returnSurface);
+        if (
+          canvasReturnMode &&
+          this.canvasEnabled &&
+          (!rightCanvasStore?.isMobileMode || canvasReturnMode === CANVAS_SURFACE_MODE_DETACHED)
+        ) {
+          _pendingHandoffScroll = bottomHandoff;
           this.closeOverlay();
-          await rightCanvasStore.open(SURFACE_ID, {
-            ctxid: this.ctxid || this.getActiveContextId(),
-            skipSurfaceLoad: true,
-          });
+          await rightCanvasStore.open(
+            SURFACE_ID,
+            {
+              ctxid: this.ctxid || this.getActiveContextId(),
+              skipSurfaceLoad: true,
+            },
+            canvasReturnMode,
+          );
           this._applyHandoffScrollToActiveRoot();
           return;
         }
 
         if (returnSurface === "modal" && typeof globalThis.openModal === "function") {
-          _pendingHandoffScrollTop = Number.isFinite(currentScroll) ? currentScroll : null;
+          _pendingHandoffScroll = bottomHandoff;
           this.closeOverlay();
           // openModal() resolves only when the modal closes, so do not await it here.
           Promise.resolve((globalThis.ensureModalOpen || globalThis.openModal)(MODAL_PATH)).catch(() => {});
@@ -1348,7 +1423,11 @@ const model = {
 
         this.splitMode = false;
         this.splitReturnSurface = null;
+        this.splitAnchor = null;
         this._lockBodyScroll();
+        if (overlayScroller && bottomHandoff) {
+          requestAnimationFrame(() => this._applyScrollHandoffToElement(overlayScroller, bottomHandoff));
+        }
         return;
       }
 
@@ -1360,32 +1439,46 @@ const model = {
       }
       this.splitMode = true;
       this.splitReturnSurface = null;
+      this.splitAnchor = null;
       this.splitHeightVh = clampSplitHeightVh(this.splitHeightVh, this._viewportHeight());
       this._unlockBodyScroll();
+      if (overlayScroller && bottomHandoff) {
+        requestAnimationFrame(() => this._applyScrollHandoffToElement(overlayScroller, bottomHandoff));
+      }
       return;
     }
 
     // 2. Initiated from Docked Right Canvas or Floating Modal -> hand off cleanly to Split Overlay
     const activeRoot = this._activeVisibleRoot();
-    const currentScroll = activeRoot?.querySelector?.(".chatora-scroll")?.scrollTop;
-    const handoffScrollTop = Number.isFinite(currentScroll) ? currentScroll : null;
+    const activeScroller = activeRoot?.querySelector?.(".chatora-scroll");
+    const handoffScroll = captureScrollHandoff(activeScroller, "bottom");
+    const measuredWidth = activeRoot?.getBoundingClientRect?.()?.width;
 
-    let origin = sourceMode;
-    if (!origin) {
-      if (this.isFloatingOpen()) origin = "modal";
-      else if (this.isDockedOpen()) origin = "canvas";
-    }
+    const origin = resolveCanvasSplitOrigin({
+      sourceMode,
+      isFloatingOpen: this.isFloatingOpen(),
+      isDockedOpen: this.isDockedOpen(),
+      isCanvasDetached: Boolean(rightCanvasStore?.isDetached),
+    });
+
+    const splitAnchor =
+      origin === "canvas"
+        ? normalizeSplitAnchor({ align: "right", widthPx: measuredWidth })
+        : origin === "canvas-detached" || origin === "modal"
+          ? normalizeSplitAnchor({ align: "center", widthPx: measuredWidth })
+          : null;
 
     if (origin === "modal" && this.isFloatingOpen()) {
       await globalThis.closeModal?.(MODAL_PATH);
-    } else if (origin === "canvas" && this.isDockedOpen()) {
+    } else if ((origin === "canvas" || origin === "canvas-detached") && this.isDockedOpen()) {
       await rightCanvasStore.close();
     }
 
     this.openOverlay({
       split: true,
-      returnSurface: origin === "canvas" || origin === "modal" ? origin : null,
-      handoffScrollTop,
+      returnSurface: origin,
+      splitAnchor,
+      handoffScroll,
     });
   },
 
@@ -1487,6 +1580,12 @@ const model = {
   setZenRevealed(revealed) {
     if (!this.overlayOpen || !this.zenMode) return;
     this.zenRevealed = Boolean(revealed);
+  },
+
+  async closeDocked() {
+    if (this.isDockedOpen()) {
+      await rightCanvasStore.close();
+    }
   },
 
   async toggleReader() {

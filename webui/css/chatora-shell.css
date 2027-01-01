@@ -1032,6 +1032,18 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
+.chatora-overlay.is-split.is-anchored {
+  border-left: 1px solid var(--chatora-border-strong);
+  border-bottom-left-radius: 10px;
+  box-shadow: -8px 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.chatora-overlay.is-split.is-anchored.is-anchored-center {
+  border-right: 1px solid var(--chatora-border-strong);
+  border-bottom-right-radius: 10px;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.32);
+}
+
 .chatora-overlay > x-component,
 .chatora-overlay > .chatora-root {
   height: 100%;

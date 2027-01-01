@@ -3,7 +3,7 @@ import {
   matchesShortcut,
   isEditableTarget,
 } from "/plugins/chatora/webui/chatora-shortcuts.js";
-import { shouldOverlayHandleEscape } from "/plugins/chatora/webui/chatora-utils.js";
+import { resolveEscapeAction } from "/plugins/chatora/webui/chatora-utils.js";
 
 const KEYDOWN_GUARD_KEY = "__chatoraKeydownListener";
 const OVERLAY_HOST_ID = "chatora-overlay-host";
@@ -41,45 +41,67 @@ function isChatMoreMenuOpen() {
   }
 }
 
+function isCommandsMenuVisible() {
+  try {
+    return Boolean(window.Alpine?.store?.("commandsSlash")?.menuVisible);
+  } catch {
+    return false;
+  }
+}
+
+function isRightCanvasResizing() {
+  if (typeof document === "undefined" || !document.body) return false;
+  return document.body.classList.contains("right-canvas-resizing");
+}
+
 function handleGlobalKeydown(event) {
   if (!event || event.isComposing) return;
   if (chatoraStore.isRecordingShortcut) return;
 
-  // 1. Presentation Overlay-specific keys take priority over underlying A0 modals
-  //    (in Split mode, Escape passes through while typing or when an A0 modal/menu is open).
-  if (chatoraStore.overlayOpen) {
-    if (event.key === "Escape") {
-      const shouldHandle = shouldOverlayHandleEscape({
-        overlayOpen: chatoraStore.overlayOpen,
-        splitMode: chatoraStore.splitMode,
-        isEditable: isEditableTarget(event.target),
-        hasActiveOverlayModal: hasActiveA0OverlayModal(),
-        chatMoreMenuOpen: isChatMoreMenuOpen(),
-      });
-      if (shouldHandle) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        chatoraStore.closeOverlay();
-        return;
-      }
-    }
-
-    if (
-      !event.repeat &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      (event.key === "t" || event.key === "T") &&
-      !isEditableTarget(event.target)
-    ) {
+  // 1. Escape closes Presentation Overlay, Split View, or Docked Right Canvas
+  //    (including while focused in #chat-input), yielding to A0 modals, menus,
+  //    the / / @ commands/reference picker, and active right-canvas width drags.
+  if (event.key === "Escape") {
+    const action = resolveEscapeAction({
+      overlayOpen: chatoraStore.overlayOpen,
+      splitMode: chatoraStore.splitMode,
+      dockedOpen: chatoraStore.isDockedOpen(),
+      hasActiveOverlayModal: hasActiveA0OverlayModal(),
+      chatMoreMenuOpen: isChatMoreMenuOpen(),
+      commandsMenuVisible: isCommandsMenuVisible(),
+      isRightCanvasResizing: isRightCanvasResizing(),
+    });
+    if (action === "close-overlay") {
       event.preventDefault();
       event.stopImmediatePropagation();
-      chatoraStore.toggleZenMode();
+      chatoraStore.closeOverlay();
+      return;
+    }
+    if (action === "close-docked") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void chatoraStore.closeDocked();
       return;
     }
   }
 
-  // 2. Global reader toggle shortcut (works even while focused in chat composer).
+  // 2. Presentation Overlay-specific Zen Mode shortcut.
+  if (
+    chatoraStore.overlayOpen &&
+    !event.repeat &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    (event.key === "t" || event.key === "T") &&
+    !isEditableTarget(event.target)
+  ) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    chatoraStore.toggleZenMode();
+    return;
+  }
+
+  // 3. Global reader toggle shortcut (works even while focused in chat composer).
   const binding = String(chatoraStore.toggleShortcut || "").trim();
   if (binding && matchesShortcut(event, binding)) {
     event.preventDefault();

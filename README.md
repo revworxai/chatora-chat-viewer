@@ -13,7 +13,7 @@ Read long structured responses, wide Markdown tables, math formulas, and syntax-
   - **Right Canvas (Docked):** Read the full conversation beside the live chat composer and keep typing follow-up prompts without losing your place.
   - **Floating Window:** Undock Chatora into a draggable, resizable floating window and dock back cleanly with state preserved.
   - **Full-Viewport Presentation Overlay:** Opaque `100vw × 100vh` Typora-styled page hiding Agent Zero chrome — built for deep reading and Zoom/screen-sharing sessions, complete with a **Zen** mode (`T`) that hides the toolbar until you hover the top edge or press `T` again.
-  - **Split View (Reveal Composer):** Click **Split** in Chatora's toolbar from any surface (Overlay, Right Canvas, or Floating Window) to lift the bottom edge to `80vh` (keeping your reading position intact) so you can scroll far back in the chat while simultaneously composing your next reply in Agent Zero's input box below. Drag the bottom edge handle to resize (`25vh` up to `calc(100vh - 120px)`), double-click the handle to reset to `80vh`, or click **Split** again to return to your prior surface.
+  - **Split View (Reveal Composer):** Click **Split** in Chatora's toolbar from any surface (Overlay, Right Canvas, Detached Canvas, or Floating Window) to lift the bottom edge to `80vh` so you can read the thread while composing your next reply in Agent Zero's input box below. Entering Split View preserves your surface geometry (right-anchored from Docked Right Canvas, center-anchored from Detached Canvas / Floating Window, full-width from Presentation Overlay) and uses bottom-edge scroll anchoring so the visible end of the thread stays aligned with the raised panel edge. Drag the bottom edge handle to resize (`25vh` up to `calc(100vh - 120px)`), double-click the handle to reset to `80vh`, or click **Split** again to return to your prior surface.
   - **Pop-out Browser Tab:** Opens a self-contained, same-origin HTML document in a new tab with native browser `Cmd/Ctrl+F` search, dual-monitor support, and `@media print` styling for crisp PDF export.
 - **Per-Message & Full-Chat Reading:**
   - Click the **Read in Chatora** icon on any user or assistant message to inspect that message immediately, then click **View in full chat** to expand the entire thread scrolled directly to that message.
@@ -44,7 +44,7 @@ Read long structured responses, wide Markdown tables, math formulas, and syntax-
 | Shortcut | Scope | Action |
 | --- | --- | --- |
 | `Ctrl+Shift+A` *(default, configurable)* | Global (works even inside the chat composer) | Toggle Chatora open or closed |
-| `Esc` | Presentation Overlay open | Close Presentation Overlay and restore prior focus (in Split View, passes through to Agent Zero when typing in the chat composer or when an Agent Zero modal/menu is open) |
+| `Esc` | Presentation Overlay, Split View, or Docked Right Canvas open | Close Chatora (even when focused in the chat composer); yields first to open Agent Zero modals, the chat More (`+`) menu, the `/` / `@` picker, or an active right-canvas width drag |
 | `T` | Presentation Overlay open (non-editable focus) | Toggle Zen mode (hide/show toolbar) |
 
 You can rebind, clear (disable), or reset the global toggle shortcut at any time in **Settings → Plugins → Chatora Chat Viewer** using the interactive **Record** control.
